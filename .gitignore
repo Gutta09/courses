@@ -28,6 +28,10 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# markdown files (except README.md)
+*.md
+!README.md
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
