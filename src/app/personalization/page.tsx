@@ -12,7 +12,7 @@ export default function PersonalizationPage() {
       <header className="border-b border-zinc-800">
         <div className="max-w-5xl mx-auto px-6 py-6">
           <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-2 inline-flex items-center gap-1.5">
-            <Icon.ChevronLeft className="w-3 h-3" /> Back to Course Builder
+            <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
           </Link>
           <h1 className="text-3xl font-bold flex items-center gap-3">
             <Icon.User className="w-7 h-7 text-blue-400" />
@@ -126,7 +126,7 @@ export default function PersonalizationPage() {
         <div className="max-w-5xl mx-auto px-6 py-8 text-center text-zinc-500 text-sm">
           <p className="flex items-center justify-center gap-2">
             <Icon.Shield className="w-4 h-4" />
-            AI Course Builder - Personalization Blueprint
+            LearnWave - Personalization Blueprint
           </p>
         </div>
       </footer>

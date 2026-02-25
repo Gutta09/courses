@@ -62,7 +62,7 @@ export default function AIWorkflowPage() {
         {/* Header */}
         <div className="text-center mb-12">
           <a href="/" className="text-blue-400 hover:text-blue-300 text-sm mb-4 inline-flex items-center gap-1.5">
-            <Icon.ChevronLeft className="w-3 h-3" /> Back to Course Builder
+            <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
           </a>
           <h1 className="text-4xl font-bold text-white mb-4 flex items-center justify-center gap-2">
             <Icon.Robot className="w-7 h-7 text-blue-400" /> AI Course Building Workflow
@@ -270,7 +270,7 @@ export default function AIWorkflowPage() {
 
         {/* Footer */}
         <footer className="mt-12 text-center text-gray-500 text-sm">
-          <p>AI Course Builder Workflow Guide</p>
+          <p>LearnWave Workflow Guide</p>
         </footer>
       </div>
     </div>

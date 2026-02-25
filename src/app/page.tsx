@@ -140,7 +140,7 @@ export default function Home() {
       <header className="border-b border-zinc-800">
         <div className="max-w-4xl mx-auto px-6 py-6 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">AI Course Builder</h1>
+            <h1 className="text-3xl font-bold">LearnWave</h1>
             <p className="text-zinc-400 mt-2">Generate comprehensive educational courses with AI</p>
           </div>
           <div className="flex items-center gap-2">
@@ -299,7 +299,7 @@ export default function Home() {
       <footer className="border-t border-zinc-800 mt-16">
         <div className="max-w-4xl mx-auto px-6 py-8 text-center text-zinc-500 text-sm">
           <p>Powered by OpenAI & YouTube API</p>
-          <p className="mt-1">AI Course Builder © 2025</p>
+          <p className="mt-1">LearnWave © 2026</p>
         </div>
       </footer>
     </div>

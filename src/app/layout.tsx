@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI Course Builder",
+  title: "LearnWave",
   description: "Generate complete courses with AI - includes videos, quizzes, and structured lessons",
 };
 

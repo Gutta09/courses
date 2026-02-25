@@ -28,7 +28,7 @@ export default function HeroSection() {
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Icon.BookOpen className="w-6 h-6 text-blue-400" />
-            <h1 className="text-2xl font-bold">AI Course Builder</h1>
+            <h1 className="text-2xl font-bold">LearnWave</h1>
           </div>
           <div className="flex items-center gap-3">
             <a
@@ -137,7 +137,7 @@ export default function HeroSection() {
       {/* Footer */}
       <footer className="w-full border-t border-zinc-800 mt-16">
         <div className="max-w-6xl mx-auto px-6 py-6 text-center text-zinc-500 text-sm">
-          <p>© 2026 AI Course Builder. Build your future with AI-powered learning.</p>
+          <p>© 2026 LearnWave. Build your future with AI-powered learning.</p>
         </div>
       </footer>
     </div>

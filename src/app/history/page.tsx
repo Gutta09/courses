@@ -39,7 +39,7 @@ export default function HistoryPage() {
         <div className="max-w-5xl mx-auto px-6 py-6 flex items-center justify-between">
           <div>
             <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-2 inline-flex items-center gap-1.5">
-              <Icon.ChevronLeft className="w-3 h-3" /> Back to Course Builder
+              <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
             </Link>
             <h1 className="text-3xl font-bold flex items-center gap-3">
               <Icon.Clock className="w-7 h-7 text-blue-400" /> Viewing History

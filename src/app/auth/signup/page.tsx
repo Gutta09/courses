@@ -35,7 +35,7 @@ export default function SignUpPage() {
     <div className="min-h-screen bg-black text-white flex items-center justify-center px-6">
       <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-xl p-6">
         <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-4 inline-flex items-center gap-1.5">
-          <Icon.ChevronLeft className="w-3 h-3" /> Back to Course Builder
+          <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
         </Link>
         <h1 className="text-2xl font-bold mb-2">Create account</h1>
         <p className="text-zinc-400 text-sm mb-6">Start tracking progress and personalized recommendations.</p>

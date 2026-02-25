@@ -37,7 +37,7 @@ export default function DSACourseViewer({ course, onBack }: DSACourseViewerProps
               onClick={onBack}
               className="text-zinc-400 hover:text-white text-sm mb-2 flex items-center gap-2"
             >
-              <Icon.ChevronLeft className="w-3 h-3" /> Back to Course Builder
+              <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
             </button>
             <h1 className="text-2xl font-semibold">{course.title}</h1>
             <p className="text-zinc-400 text-sm mt-1 flex items-center gap-4">
