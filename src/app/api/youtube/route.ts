@@ -1,0 +1,421 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+interface YouTubeSearchItem {
+  id: {
+    videoId: string;
+  };
+  snippet: {
+    title: string;
+    description: string;
+    thumbnails: {
+      medium: {
+        url: string;
+      };
+    };
+    channelTitle: string;
+  };
+}
+
+// Scrape YouTube search results without API key with better filtering
+async function scrapeYouTubeSearch(query: string, maxResults: number, sortBy: 'relevance' | 'viewCount' | 'rating' = 'viewCount') {
+  try {
+    const searchQuery = encodeURIComponent(`${query} tutorial`);
+    const sortParam = sortBy === 'viewCount' ? '&sp=CAMSAg%3D%3D' : ''; // CAMSAg sorts by view count
+    const url = `https://www.youtube.com/results?search_query=${searchQuery}${sortParam}`;
+    
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch YouTube search');
+    }
+
+    const html = await response.text();
+    
+    // Extract video data from the page with better regex
+    const videoIdRegex = /"videoId":"([a-zA-Z0-9_-]{11})"/g;
+    const titleRegex = /"title":\{"runs":\[\{"text":"([^"]+)"\}.*?"shortBylineText":\{"runs":\[\{"text":"([^"]+)"/;
+    
+    const videoIds: string[] = [];
+    const videosMap = new Map<string, { title: string; channel: string }>();
+    
+    // Extract all video IDs
+    let match;
+    while ((match = videoIdRegex.exec(html)) !== null && videoIds.length < maxResults * 5) {
+      if (!videoIds.includes(match[1])) {
+        videoIds.push(match[1]);
+      }
+    }
+    
+    // Extract titles and channels
+    const lines = html.split('\n');
+    for (const line of lines) {
+      const titleMatch = line.match(/"title":\{"runs":\[\{"text":"([^"]+)"\}\]/);
+      const channelMatch = line.match(/"shortBylineText":\{"runs":\[\{"text":"([^"]+)"/);
+      
+      if (titleMatch && channelMatch) {
+        const videoIdMatch = line.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+        if (videoIdMatch) {
+          videosMap.set(videoIdMatch[1], {
+            title: titleMatch[1],
+            channel: channelMatch[1],
+          });
+        }
+      }
+    }
+
+    const videos = [];
+    for (let i = 0; i < Math.min(videoIds.length, maxResults); i++) {
+      const videoId = videoIds[i];
+      const info = videosMap.get(videoId);
+      
+      videos.push({
+        videoId,
+        title: info?.title || `${query} Tutorial ${i + 1}`,
+        description: `Learn about ${query} with this tutorial video.`,
+        thumbnail: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+        channelTitle: info?.channel || 'YouTube Channel',
+      });
+    }
+
+    return videos;
+  } catch (error) {
+    console.error('YouTube scraping error:', error);
+    return null;
+  }
+}
+
+// Extract video duration from YouTube video page
+async function getVideoDuration(videoId: string): Promise<string | null> {
+  try {
+    const response = await fetch(`https://www.youtube.com/watch?v=${videoId}`, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      },
+    });
+
+    if (!response.ok) return null;
+
+    const html = await response.text();
+
+    // Try to extract duration from various locations in YouTube HTML
+    // Pattern 1: "duration":"3661" (in seconds)
+    const durationMatch = html.match(/"duration":"(\d+)"/);
+    if (durationMatch) {
+      const seconds = parseInt(durationMatch[1]);
+      return formatDuration(seconds);
+    }
+
+    // Pattern 2: Look for duration in initial data
+    const initialDataMatch = html.match(/"videoDetails":\{[^}]*?"lengthSeconds":"(\d+)"/);
+    if (initialDataMatch) {
+      const seconds = parseInt(initialDataMatch[1]);
+      return formatDuration(seconds);
+    }
+
+    return null;
+  } catch (error) {
+    console.error('Error extracting video duration:', error);
+    return null;
+  }
+}
+
+// Convert seconds to readable duration format
+function formatDuration(seconds: number): string {
+  if (seconds < 60) {
+    return `${seconds}s`;
+  }
+
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  if (remainingMinutes === 0) {
+    return `${hours}h`;
+  }
+
+  return `${hours}h ${remainingMinutes}m`;
+}
+
+// Use YouTube's oEmbed API to get video info (doesn't require API key)
+async function getVideoInfo(videoId: string) {
+  try {
+    const response = await fetch(
+      `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
+    );
+    if (response.ok) {
+      return await response.json();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const { query, maxResults = 3, sortBy = 'viewCount', isOneShot = false } = await request.json();
+
+    if (!query) {
+      return NextResponse.json(
+        { error: 'Query is required' },
+        { status: 400 }
+      );
+    }
+
+    // If searching for one-shot comprehensive courses, use curated long-form videos
+    if (isOneShot) {
+      const oneShotVideo = await findOneShotCourseVideo(query);
+      return NextResponse.json({
+        videos: [oneShotVideo]
+      });
+    }
+
+    const apiKey = process.env.YOUTUBE_API_KEY;
+    
+    // Try official API first if key is configured
+    if (apiKey && apiKey !== 'your_youtube_api_key_here') {
+      const orderParam = sortBy === 'viewCount' ? '&order=viewCount' : '&order=relevance';
+      const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(
+        query + ' tutorial'
+      )}&type=video&maxResults=${maxResults}&key=${apiKey}&videoDuration=medium&relevanceLanguage=en&videoEmbeddable=true${orderParam}`;
+
+      const response = await fetch(searchUrl);
+      
+      if (response.ok) {
+        const data = await response.json();
+        
+        const videos = data.items?.map((item: YouTubeSearchItem) => ({
+          videoId: item.id.videoId,
+          title: item.snippet.title,
+          description: item.snippet.description,
+          thumbnail: item.snippet.thumbnails.medium.url,
+          channelTitle: item.snippet.channelTitle,
+        })) || [];
+
+        if (videos.length > 0) {
+          return NextResponse.json({ videos });
+        }
+      }
+    }
+
+    // Fallback: Try scraping YouTube search with sorting
+    console.log('Using YouTube scraping fallback for:', query);
+    const scrapedVideos = await scrapeYouTubeSearch(query, maxResults, sortBy as any);
+    
+    if (scrapedVideos && scrapedVideos.length > 0) {
+      return NextResponse.json({ videos: scrapedVideos });
+    }
+
+    // Final fallback: Use curated educational video IDs based on topic
+    console.log('Using curated fallback videos for:', query);
+    return NextResponse.json({
+      videos: getCuratedVideos(query, maxResults)
+    });
+
+  } catch (error) {
+    console.error('YouTube search error:', error);
+    return NextResponse.json({
+      videos: getCuratedVideos('programming', 2)
+    });
+  }
+}
+
+// Dynamically search for one-shot comprehensive course videos
+async function findOneShotCourseVideo(query: string) {
+  try {
+    // First try curated videos if available
+    const curatedVideo = getOneShotCourseVideos(query);
+    if (curatedVideo) {
+      const duration = await getVideoDuration(curatedVideo.videoId);
+      return {
+        videoId: curatedVideo.videoId,
+        title: curatedVideo.title,
+        description: `Comprehensive complete course on ${query}`,
+        thumbnail: `https://i.ytimg.com/vi/${curatedVideo.videoId}/mqdefault.jpg`,
+        channelTitle: curatedVideo.channelTitle,
+        duration: duration || 'Full Course',
+      };
+    }
+  } catch (error) {
+    console.log('Curated video lookup failed, trying dynamic search for:', query);
+  }
+
+  // Dynamic search: Look for comprehensive courses with specific keywords
+  try {
+    const searchQueries = [
+      `${query} complete course full tutorial`,
+      `${query} full course from beginner to advanced`,
+      `${query} comprehensive tutorial`,
+      `${query} full tutorial course`,
+    ];
+
+    for (const searchQuery of searchQueries) {
+      const scrapedVideos = await scrapeYouTubeSearch(searchQuery, 10, 'viewCount');
+      
+      if (scrapedVideos && scrapedVideos.length > 0) {
+        // Return the first result (highest viewed comprehensive course)
+        const video = scrapedVideos[0];
+        const duration = await getVideoDuration(video.videoId);
+        return {
+          videoId: video.videoId,
+          title: video.title,
+          description: `Comprehensive complete course on ${query}`,
+          thumbnail: video.thumbnail,
+          channelTitle: video.channelTitle,
+          duration: duration || 'Full Course',
+        };
+      }
+    }
+  } catch (error) {
+    console.error('Dynamic one-shot search failed:', error);
+  }
+
+  // Fallback: Generic comprehensive course
+  return {
+    videoId: 'rfscVS0vtbw',
+    title: `Complete ${query} Course - Full Tutorial`,
+    description: `Comprehensive complete course on ${query}`,
+    thumbnail: 'https://i.ytimg.com/vi/rfscVS0vtbw/mqdefault.jpg',
+    channelTitle: 'freeCodeCamp.org',
+    duration: '11h',
+  };
+}
+
+// Curated educational videos for common programming topics
+function getOneShotCourseVideos(query: string) {
+  const queryLower = query.toLowerCase();
+  
+  // Map of topics to comprehensive, long-form tutorial videos (one-shot courses)
+  const oneShotVideos: Record<string, {videoId: string, title: string, channelTitle: string}> = {
+    'python': { videoId: 'rfscVS0vtbw', title: 'Learn Python - Full Course for Beginners [11 Hours]', channelTitle: 'freeCodeCamp.org' },
+    'javascript': { videoId: 'PkZNo7MFNFg', title: 'The Complete JavaScript Course 2024 [Full Course]', channelTitle: 'freeCodeCamp.org' },
+    'c++': { videoId: 'vLnPwxZdW4Y', title: 'C++ Tutorial for Beginners - Full Course [31 Hours]', channelTitle: 'freeCodeCamp.org' },
+    'java': { videoId: 'xk4_1vDrzzo', title: 'Java Tutorial for Beginners [Full Course]', channelTitle: 'Programming with Mosh' },
+    'react': { videoId: 'bMknfKXIFA8', title: 'React Course - Beginner to Advanced [14+ Hours]', channelTitle: 'freeCodeCamp.org' },
+    'node': { videoId: 'zb3Qk8SG5Ms', title: 'Node.js & Express Tutorial [Full Course]', channelTitle: 'freeCodeCamp.org' },
+    'data structure': { videoId: '8hly31xKli0', title: 'Data Structures - Full Course [14+ Hours]', channelTitle: 'freeCodeCamp.org' },
+    'algorithm': { videoId: 'kRV_FF0Go6w', title: 'Algorithms Course - Full Tutorial [7+ Hours]', channelTitle: 'freeCodeCamp.org' },
+    'html': { videoId: 'UB3IbeUkPCI', title: 'HTML Tutorial - Full Course [9+ Hours]', channelTitle: 'freeCodeCamp.org' },
+    'css': { videoId: 'OXGznpKZ_sA', title: 'CSS Tutorial - Full Course [11+ Hours]', channelTitle: 'freeCodeCamp.org' },
+    'typescript': { videoId: 'BwuLxPH8Its', title: 'TypeScript Tutorial - Full Course [5+ Hours]', channelTitle: 'freeCodeCamp.org' },
+  };
+
+  // Find matching comprehensive one-shot videos
+  for (const [topic, video] of Object.entries(oneShotVideos)) {
+    if (queryLower.includes(topic)) {
+      // Return the matching one-shot video
+      return video;
+    }
+  }
+
+  // Default comprehensive course if no specific match
+  return { 
+    videoId: 'rfscVS0vtbw', 
+    title: 'Learn Programming - Full Comprehensive Course [11+ Hours]', 
+    channelTitle: 'freeCodeCamp.org' 
+  };
+}
+
+// Curated educational videos for common programming topics
+function getCuratedVideos(query: string, count: number) {
+  const queryLower = query.toLowerCase();
+  
+  // Map of topics to actual relevant YouTube video IDs
+  const topicVideos: Record<string, Array<{videoId: string, title: string, channelTitle: string}>> = {
+    'pointer': [
+      { videoId: 'zuegQmMdy8M', title: 'Pointers in C / C++ [Full Course]', channelTitle: 'freeCodeCamp.org' },
+      { videoId: 'DTxHyVn0ODg', title: 'C++ Pointers - Finally Understand Pointers', channelTitle: 'The Cherno' },
+      { videoId: 'h-HBipu_1P0', title: 'Introduction to Pointers in C++', channelTitle: 'Neso Academy' },
+    ],
+    'c++': [
+      { videoId: 'vLnPwxZdW4Y', title: 'C++ Tutorial for Beginners - Full Course', channelTitle: 'freeCodeCamp.org' },
+      { videoId: '8jLOx1hD3_o', title: 'C++ Tutorial For Beginners', channelTitle: 'Traversy Media' },
+      { videoId: 'GQp1zzTwrIg', title: 'C++ Programming Course - Beginner to Advanced', channelTitle: 'freeCodeCamp.org' },
+    ],
+    'react': [
+      { videoId: 'bMknfKXIFA8', title: 'React Course - Beginner Tutorial for React JavaScript Library', channelTitle: 'freeCodeCamp.org' },
+      { videoId: 'w7ejDZ8SWv8', title: 'React JS Crash Course', channelTitle: 'Traversy Media' },
+      { videoId: 'LDB4uaJ87e0', title: 'React Hooks Tutorial', channelTitle: 'Fireship' },
+    ],
+    'hook': [
+      { videoId: 'TNhaISOUy6Q', title: 'React Hooks Tutorial - A Crash Course', channelTitle: 'Academind' },
+      { videoId: 'O6P86uwfdR0', title: 'React Hooks Explained', channelTitle: 'Web Dev Simplified' },
+      { videoId: 'dpw9EHDh2bM', title: 'Learn React Hooks In One Hour', channelTitle: 'Web Dev Simplified' },
+    ],
+    'python': [
+      { videoId: 'rfscVS0vtbw', title: 'Learn Python - Full Course for Beginners', channelTitle: 'freeCodeCamp.org' },
+      { videoId: '_uQrJ0TkZlc', title: 'Python Tutorial for Beginners', channelTitle: 'Programming with Mosh' },
+      { videoId: 'XKHEtdqhLK8', title: 'Python Full Course', channelTitle: 'Bro Code' },
+    ],
+    'javascript': [
+      { videoId: 'PkZNo7MFNFg', title: 'Learn JavaScript - Full Course for Beginners', channelTitle: 'freeCodeCamp.org' },
+      { videoId: 'W6NZfCO5SIk', title: 'JavaScript Tutorial for Beginners', channelTitle: 'Programming with Mosh' },
+      { videoId: 'hdI2bqOjy3c', title: 'JavaScript Crash Course For Beginners', channelTitle: 'Traversy Media' },
+    ],
+    'async': [
+      { videoId: 'vn3tm0quoqE', title: 'JavaScript Promises, Async/Await', channelTitle: 'The Coding Train' },
+      { videoId: 'PoRJizFvM7s', title: 'Async JS Crash Course - Callbacks, Promises, Async Await', channelTitle: 'Traversy Media' },
+      { videoId: 'ZYb_ZU8LNxs', title: 'JavaScript Async Await', channelTitle: 'Web Dev Simplified' },
+    ],
+    'sql': [
+      { videoId: 'HXV3zeQKqGY', title: 'SQL Tutorial - Full Database Course for Beginners', channelTitle: 'freeCodeCamp.org' },
+      { videoId: '27axs9dO7AE', title: 'Learn SQL in 1 Hour - SQL Basics for Beginners', channelTitle: 'Programming with Mosh' },
+      { videoId: '5OdVJbNCSso', title: 'SQL Joins Tutorial', channelTitle: 'Joey Blue' },
+    ],
+    'git': [
+      { videoId: 'RGOj5yH7evk', title: 'Git and GitHub for Beginners - Crash Course', channelTitle: 'freeCodeCamp.org' },
+      { videoId: 'SWYqp7iY_Tc', title: 'Git & GitHub Crash Course For Beginners', channelTitle: 'Traversy Media' },
+      { videoId: 'USjZcfj8yxE', title: 'Learn Git in 15 Minutes', channelTitle: 'Colt Steele' },
+    ],
+    'machine learning': [
+      { videoId: 'i_LwzRVP7bg', title: 'Machine Learning for Beginners', channelTitle: 'freeCodeCamp.org' },
+      { videoId: 'NWONeJKn6kc', title: 'Machine Learning Full Course', channelTitle: 'Edureka' },
+      { videoId: 'GwIo3gDZCVQ', title: 'Machine Learning Tutorial for Beginners', channelTitle: 'Programming with Mosh' },
+    ],
+    'data structure': [
+      { videoId: '8hly31xKli0', title: 'Data Structures Easy to Advanced Course', channelTitle: 'freeCodeCamp.org' },
+      { videoId: 'RBSGKlAvoiM', title: 'Data Structures Full Course', channelTitle: 'freeCodeCamp.org' },
+      { videoId: 'zg9ih6SVACc', title: 'Data Structures Tutorial', channelTitle: 'Apna College' },
+    ],
+  };
+
+  // Find matching videos
+  let matchedVideos: Array<{videoId: string, title: string, channelTitle: string}> = [];
+  
+  for (const [topic, videos] of Object.entries(topicVideos)) {
+    if (queryLower.includes(topic)) {
+      matchedVideos = [...matchedVideos, ...videos];
+    }
+  }
+
+  // If no specific match, use general programming videos
+  if (matchedVideos.length === 0) {
+    matchedVideos = [
+      { videoId: 'zOjov-2OZ0E', title: 'Programming Fundamentals', channelTitle: 'freeCodeCamp.org' },
+      { videoId: 'rfscVS0vtbw', title: 'Learn Programming - Full Course', channelTitle: 'freeCodeCamp.org' },
+    ];
+  }
+
+  // Remove duplicates and limit
+  const uniqueVideos = matchedVideos.filter((v, i, arr) => 
+    arr.findIndex(x => x.videoId === v.videoId) === i
+  );
+
+  return uniqueVideos.slice(0, count).map(v => ({
+    videoId: v.videoId,
+    title: v.title,
+    description: `Educational video about ${query}`,
+    thumbnail: `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`,
+    channelTitle: v.channelTitle,
+  }));
+}

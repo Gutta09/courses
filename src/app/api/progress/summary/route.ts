@@ -1,0 +1,27 @@
+import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const progress = await prisma.userProgress.findMany({
+      where: { userId: session.user.id },
+      select: { completionStatus: true, quizScore: true },
+    });
+
+    const completedLessons = progress.filter((p) => p.completionStatus === 'completed').length;
+    const avgQuizScore = progress.length
+      ? Math.round(progress.reduce((acc, p) => acc + (p.quizScore || 0), 0) / progress.length)
+      : 0;
+
+    return NextResponse.json({ completedLessons, avgQuizScore });
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to load progress summary' }, { status: 500 });
+  }
+}
