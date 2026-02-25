@@ -1,4 +1,4 @@
-# 🎓 AI Course Builder
+# 🎓 LearnWave
 
 An AI-powered course builder that automatically generates complete courses with YouTube videos, lessons, and quizzes using OpenAI and YouTube APIs.
 
