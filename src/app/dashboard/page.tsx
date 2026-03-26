@@ -5,9 +5,11 @@ import { useEffect, useState } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import { Icon } from '@/components/Icons';
 import InteractiveHeatmap from '@/components/InteractiveHeatmap';
+import { useToast } from '@/components/ui/ToastProvider';
 
 export default function DashboardPage() {
   const { data: session, status } = useSession();
+  const { showToast } = useToast();
   const [completedLessons, setCompletedLessons] = useState(0);
   const [heatmap, setHeatmap] = useState<Array<{ date: string; count: number }>>([]);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -22,8 +24,11 @@ export default function DashboardPage() {
         setCompletedLessons(summary.completedLessons || 0);
         setHeatmap(heat.data || []);
       })
-      .catch(() => setDbError('Failed to load progress data.'));
-  }, [status]);
+      .catch(() => {
+        setDbError('Failed to load progress data.');
+        showToast('Failed to load dashboard progress data', 'error');
+      });
+  }, [showToast, status]);
 
   if (status === 'loading') {
     return (
@@ -55,7 +60,7 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-black text-white">
       <header className="border-b border-zinc-800">
-        <div className="max-w-5xl mx-auto px-6 py-6 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-2 inline-flex items-center gap-1.5">
               <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
@@ -76,7 +81,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-12 space-y-8">
+      <main className="max-w-5xl mx-auto px-4 md:px-6 py-12 space-y-8">
         {dbError && (
           <div className="bg-red-950/40 border border-red-800 rounded-lg p-4 text-sm text-red-200">
             {dbError}

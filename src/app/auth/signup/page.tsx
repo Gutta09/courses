@@ -4,9 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/Icons';
+import { useToast } from '@/components/ui/ToastProvider';
 
 export default function SignUpPage() {
   const router = useRouter();
+  const { showToast } = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,28 +19,39 @@ export default function SignUpPage() {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password }),
-    });
-    if (response.ok) {
-      router.push('/auth/signin');
-    } else {
-      const data = await response.json();
-      setError(data.error || 'Sign up failed');
+
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+
+      if (response.ok) {
+        showToast('Account created. Please sign in.', 'success');
+        router.push('/auth/signin');
+      } else {
+        const data = await response.json().catch(() => ({}));
+        setError(data.error || 'Sign up failed');
+        showToast(data.error || 'Sign up failed', 'error');
+      }
+    } catch (err) {
+      console.error('Sign up error:', err);
+      setError('Network error. Please try again.');
+      showToast('Network error. Please try again.', 'error');
     }
+
     setIsLoading(false);
   };
 
   return (
-    <div className="min-h-screen bg-black text-white flex items-center justify-center px-6">
+    <div className="min-h-screen bg-black text-white flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-xl p-6">
         <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-4 inline-flex items-center gap-1.5">
           <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
         </Link>
         <h1 className="text-2xl font-bold mb-2">Create account</h1>
-        <p className="text-zinc-400 text-sm mb-6">Start tracking progress and personalized recommendations.</p>
+        <p className="text-zinc-400 text-sm mb-6">Get your personalized AI study flow in under a minute.</p>
 
         {error && (
           <div className="mb-4 text-sm text-red-300 bg-red-900/30 border border-red-800 rounded p-2">
@@ -75,7 +88,7 @@ export default function SignUpPage() {
             disabled={isLoading}
             className="w-full py-2.5 bg-white text-black rounded-lg font-medium hover:bg-zinc-200 transition-colors"
           >
-            {isLoading ? 'Creating…' : 'Create account'}
+            {isLoading ? 'Creating…' : 'Create free account'}
           </button>
         </form>
 

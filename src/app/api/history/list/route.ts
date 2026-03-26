@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongoose';
+import UserViewingHistory from '@/models/UserViewingHistory';
 
 export async function GET() {
   try {
@@ -10,36 +11,18 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const items = await prisma.userViewingHistory.findMany({
-      where: { userId: session.user.id },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-      include: {
-        lesson: {
-          include: {
-            course: true,
-          },
-        },
-      },
-    });
+    await connectToDatabase();
+
+    const items = await UserViewingHistory.find({ userId: session.user.id })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
 
     const mapped = items.map((item) => ({
-      id: item.id,
+      id: item._id.toString(),
       videoUrl: item.videoUrl,
       createdAt: item.createdAt,
-      lesson: item.lesson
-        ? {
-            id: item.lesson.id,
-            title: item.lesson.lessonNumber,
-            course: item.lesson.course
-              ? {
-                  id: item.lesson.course.id,
-                  topic: item.lesson.course.topic,
-                  language: item.lesson.course.language,
-                }
-              : null,
-          }
-        : null,
+      lesson: null,
     }));
 
     return NextResponse.json({ items: mapped });

@@ -17,6 +17,7 @@ An AI-powered course builder that automatically generates complete courses with 
 - Node.js 18+ installed
 - OpenAI API key (get one at [platform.openai.com](https://platform.openai.com/api-keys))
 - YouTube Data API key (get one at [Google Cloud Console](https://console.cloud.google.com/apis/credentials))
+- MongoDB URI (local or Atlas)
 
 ### Installation
 
@@ -25,18 +26,27 @@ An AI-powered course builder that automatically generates complete courses with 
    npm install
    ```
 
-2. Configure your API keys in `.env.local`:
+2. Create your local environment file:
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. Configure required values in `.env.local`:
    ```env
+   NEXTAUTH_URL=http://localhost:3000
+   NEXTAUTH_SECRET=replace_with_secure_random
+   MONGODB_URI=mongodb://localhost:27017/learnwave
+   MONGODB_DB=learnwave
    OPENAI_API_KEY=your_openai_api_key_here
    YOUTUBE_API_KEY=your_youtube_api_key_here
    ```
 
-3. Run the development server:
+4. Run the development server:
    ```bash
    npm run dev
    ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser
+5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
 ## Usage
 

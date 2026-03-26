@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "LearnWave",
-  description: "Generate complete courses with AI - includes videos, quizzes, and structured lessons",
+  description: "LearnWave turns topics and syllabi into unit-wise AI study plans with most-viewed YouTube videos, quizzes, and progress tracking.",
 };
 
 export default function RootLayout({
@@ -28,6 +28,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <noscript>
+          LearnWave needs JavaScript enabled to load interactive features like course generation, syllabus extraction, and progress tracking.
+        </noscript>
         <AppSessionProvider>{children}</AppSessionProvider>
       </body>
     </html>

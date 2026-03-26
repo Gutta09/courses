@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongoose';
+import User from '@/models/User';
+import UserProfile from '@/models/UserProfile';
 
 export async function PUT(request: NextRequest) {
   try {
@@ -50,19 +52,36 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Bio must be less than 500 characters' }, { status: 400 });
     }
 
+    await connectToDatabase();
+
+    const normalizedEmail = data.email.trim().toLowerCase();
+    const duplicateEmailUser = await User.findOne({
+      email: normalizedEmail,
+      _id: { $ne: session.user.id },
+    }).lean();
+
+    if (duplicateEmailUser) {
+      return NextResponse.json({ error: 'Email already in use' }, { status: 409 });
+    }
+
     // Update user basic info
-    const updatedUser = await prisma.user.update({
-      where: { id: session.user.id },
-      data: {
-        name: data.name,
-        email: data.email,
-      },
+    const updatedUser = await User.findByIdAndUpdate(session.user.id, {
+      name: data.name,
+      email: normalizedEmail,
+    }, {
+      new: true,
+      projection: { _id: 1, name: 1, email: 1 },
     });
 
+    if (!updatedUser) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
     // Update or create user profile
-    const updatedProfile = await prisma.userProfile.upsert({
-      where: { userId: session.user.id },
-      update: {
+    const updatedProfile = await UserProfile.findOneAndUpdate({
+      userId: session.user.id,
+    }, {
+      $set: {
         institution: data.institution || null,
         major: data.major || null,
         location: data.location || null,
@@ -70,24 +89,25 @@ export async function PUT(request: NextRequest) {
         phone: data.phone || null,
         bio: data.bio || null,
       },
-      create: {
+      $setOnInsert: {
         userId: session.user.id,
-        institution: data.institution || null,
-        major: data.major || null,
-        location: data.location || null,
-        graduation_year: data.graduation_year || null,
-        phone: data.phone || null,
-        bio: data.bio || null,
         preferredLanguages: [],
         preferredTopics: [],
         trackPreference: 'beginner',
       },
+    }, {
+      new: true,
+      upsert: true,
     });
 
     return NextResponse.json(
       {
         message: 'Profile updated successfully',
-        user: updatedUser,
+        user: {
+          id: updatedUser._id.toString(),
+          name: updatedUser.name,
+          email: updatedUser.email,
+        },
         profile: updatedProfile,
       },
       { status: 200 }

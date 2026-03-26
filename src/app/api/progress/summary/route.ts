@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongoose';
+import UserProgress from '@/models/UserProgress';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -10,10 +11,11 @@ export async function GET() {
   }
 
   try {
-    const progress = await prisma.userProgress.findMany({
-      where: { userId: session.user.id },
-      select: { completionStatus: true, quizScore: true },
-    });
+    await connectToDatabase();
+
+    const progress = await UserProgress.find({ userId: session.user.id })
+      .select({ completionStatus: 1, quizScore: 1 })
+      .lean();
 
     const completedLessons = progress.filter((p) => p.completionStatus === 'completed').length;
     const avgQuizScore = progress.length
@@ -21,7 +23,7 @@ export async function GET() {
       : 0;
 
     return NextResponse.json({ completedLessons, avgQuizScore });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Failed to load progress summary' }, { status: 500 });
   }
 }

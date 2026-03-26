@@ -8,7 +8,6 @@ import CourseViewer from '@/components/CourseViewer';
 import DSACourseViewer from '@/components/DSACourseViewer';
 import LanguageCourseGrid from '@/components/LanguageCourseGrid';
 import HeroSection from '@/components/HeroSection';
-import { cppPointersCourse } from '@/data/cpp-pointers-course';
 import { dsaCompleteCourse } from '@/data/dsa-complete-course';
 import { Icon } from '@/components/Icons';
 
@@ -20,11 +19,11 @@ interface PopularCourse {
   topic: string;
   viewCount: number;
   lessonCount: number;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export default function Home() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const [course, setCourse] = useState<Course | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('home');
   const [isLoading, setIsLoading] = useState(false);
@@ -55,16 +54,9 @@ export default function Home() {
     fetchPopularCourses();
   }, [status]);
 
-  // Show loading state
+  // Avoid blank first impression while auth session is resolving
   if (status === 'loading') {
-    return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <p className="text-zinc-400">Loading...</p>
-        </div>
-      </div>
-    );
+    return <HeroSection />;
   }
 
   // Show hero section for unauthenticated users
@@ -99,15 +91,6 @@ export default function Home() {
     }
   };
 
-  const handleLoadCppCourse = () => {
-    setCourse(cppPointersCourse);
-    setViewMode('cpp-course');
-  };
-
-  const handleLoadDSACourse = () => {
-    setViewMode('dsa-course');
-  };
-
   const handleReset = () => {
     setCourse(null);
     setViewMode('home');
@@ -138,12 +121,12 @@ export default function Home() {
     <div className="min-h-screen bg-black text-white">
       {/* Header */}
       <header className="border-b border-zinc-800">
-        <div className="max-w-4xl mx-auto px-6 py-6 flex items-center justify-between">
+        <div className="max-w-4xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold">LearnWave</h1>
             <p className="text-zinc-400 mt-2">Generate comprehensive educational courses with AI</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <a
               href="/syllabus"
               className="text-sm bg-blue-900/50 hover:bg-blue-800/50 text-blue-300 px-3 py-2 rounded-lg"
@@ -182,7 +165,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-6 py-12">
+      <main className="max-w-4xl mx-auto px-4 md:px-6 py-12">
         {error && (
           <div className="mb-8">
             <div className="bg-red-950/50 border border-red-800 text-red-300 px-4 py-3 rounded-lg flex items-center justify-between">
@@ -259,7 +242,7 @@ export default function Home() {
                 <p className="text-zinc-400 text-sm">Learn how to use AI prompts to generate similar courses</p>
               </div>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <a
                 href="/workflow"
                 className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm transition-colors"

@@ -16,6 +16,134 @@ interface YouTubeSearchItem {
   };
 }
 
+interface YouTubeVideoStatsItem {
+  id: string;
+  snippet: {
+    title: string;
+    description: string;
+    channelTitle: string;
+    thumbnails: {
+      medium?: {
+        url: string;
+      };
+      high?: {
+        url: string;
+      };
+      default?: {
+        url: string;
+      };
+    };
+  };
+  statistics?: {
+    viewCount?: string;
+  };
+}
+
+function tokenizeQuery(query: string): string[] {
+  const stopWords = new Set([
+    'the', 'a', 'an', 'for', 'and', 'or', 'to', 'of', 'in', 'on', 'with', 'is', 'are',
+    'course', 'tutorial', 'learn', 'basics', 'introduction',
+  ]);
+
+  return query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .map((token) => token.trim())
+    .filter((token) => token.length > 2 && !stopWords.has(token));
+}
+
+function computeRelevanceScore(queryTokens: string[], title: string, description: string): number {
+  if (queryTokens.length === 0) return 0;
+
+  const titleLower = title.toLowerCase();
+  const descriptionLower = description.toLowerCase();
+  let score = 0;
+
+  for (const token of queryTokens) {
+    if (titleLower.includes(token)) score += 3;
+    if (descriptionLower.includes(token)) score += 1;
+  }
+
+  return score;
+}
+
+async function fetchMostViewedByTopicFromApi(query: string, maxResults: number) {
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  if (!apiKey || apiKey === 'your_youtube_api_key_here') {
+    return null;
+  }
+
+  const safeMax = Math.min(Math.max(maxResults, 1), 10);
+  const searchPool = Math.min(30, Math.max(safeMax * 3, 15));
+  const queryTokens = tokenizeQuery(query);
+
+  const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(
+    `${query} tutorial`
+  )}&type=video&maxResults=${searchPool}&key=${apiKey}&order=viewCount&videoEmbeddable=true&relevanceLanguage=en`;
+
+  const searchResponse = await fetch(searchUrl, { cache: 'no-store' });
+  if (!searchResponse.ok) {
+    return null;
+  }
+
+  const searchData = await searchResponse.json();
+  const searchItems: YouTubeSearchItem[] = searchData.items || [];
+  if (searchItems.length === 0) {
+    return [];
+  }
+
+  const ids = searchItems.map((item) => item.id.videoId).filter(Boolean);
+  const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(
+    ids.join(',')
+  )}&key=${apiKey}`;
+
+  const statsResponse = await fetch(statsUrl, { cache: 'no-store' });
+  if (!statsResponse.ok) {
+    return null;
+  }
+
+  const statsData = await statsResponse.json();
+  const statsItems: YouTubeVideoStatsItem[] = statsData.items || [];
+  const byId = new Map(statsItems.map((item) => [item.id, item]));
+
+  const ranked = ids
+    .map((videoId) => {
+      const item = byId.get(videoId);
+      if (!item) return null;
+
+      const title = item.snippet.title;
+      const description = item.snippet.description || '';
+      const relevanceScore = computeRelevanceScore(queryTokens, title, description);
+      const viewCount = Number(item.statistics?.viewCount || 0);
+
+      return {
+        videoId,
+        title,
+        description,
+        thumbnail:
+          item.snippet.thumbnails.high?.url ||
+          item.snippet.thumbnails.medium?.url ||
+          item.snippet.thumbnails.default?.url ||
+          `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+        channelTitle: item.snippet.channelTitle,
+        viewCount,
+        relevanceScore,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const relevant = ranked.filter((video) => video.relevanceScore > 0);
+  const pool = relevant.length > 0 ? relevant : ranked;
+
+  pool.sort((a, b) => {
+    if (b.relevanceScore !== a.relevanceScore) return b.relevanceScore - a.relevanceScore;
+    return b.viewCount - a.viewCount;
+  });
+
+  return pool.slice(0, safeMax);
+}
+
 // Scrape YouTube search results without API key with better filtering
 async function scrapeYouTubeSearch(query: string, maxResults: number, sortBy: 'relevance' | 'viewCount' | 'rating' = 'viewCount') {
   try {
@@ -39,8 +167,6 @@ async function scrapeYouTubeSearch(query: string, maxResults: number, sortBy: 'r
     
     // Extract video data from the page with better regex
     const videoIdRegex = /"videoId":"([a-zA-Z0-9_-]{11})"/g;
-    const titleRegex = /"title":\{"runs":\[\{"text":"([^"]+)"\}.*?"shortBylineText":\{"runs":\[\{"text":"([^"]+)"/;
-    
     const videoIds: string[] = [];
     const videosMap = new Map<string, { title: string; channel: string }>();
     
@@ -146,21 +272,6 @@ function formatDuration(seconds: number): string {
   return `${hours}h ${remainingMinutes}m`;
 }
 
-// Use YouTube's oEmbed API to get video info (doesn't require API key)
-async function getVideoInfo(videoId: string) {
-  try {
-    const response = await fetch(
-      `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
-    );
-    if (response.ok) {
-      return await response.json();
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 export async function POST(request: NextRequest) {
   try {
     const { query, maxResults = 3, sortBy = 'viewCount', isOneShot = false } = await request.json();
@@ -180,37 +291,19 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const apiKey = process.env.YOUTUBE_API_KEY;
-    
-    // Try official API first if key is configured
-    if (apiKey && apiKey !== 'your_youtube_api_key_here') {
-      const orderParam = sortBy === 'viewCount' ? '&order=viewCount' : '&order=relevance';
-      const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(
-        query + ' tutorial'
-      )}&type=video&maxResults=${maxResults}&key=${apiKey}&videoDuration=medium&relevanceLanguage=en&videoEmbeddable=true${orderParam}`;
-
-      const response = await fetch(searchUrl);
-      
-      if (response.ok) {
-        const data = await response.json();
-        
-        const videos = data.items?.map((item: YouTubeSearchItem) => ({
-          videoId: item.id.videoId,
-          title: item.snippet.title,
-          description: item.snippet.description,
-          thumbnail: item.snippet.thumbnails.medium.url,
-          channelTitle: item.snippet.channelTitle,
-        })) || [];
-
-        if (videos.length > 0) {
-          return NextResponse.json({ videos });
-        }
+    // Preferred path: YouTube Data API with relevance + actual view counts
+    if (sortBy === 'viewCount' || sortBy === 'relevance') {
+      const apiVideos = await fetchMostViewedByTopicFromApi(query, maxResults);
+      if (apiVideos && apiVideos.length > 0) {
+        return NextResponse.json({ videos: apiVideos });
       }
     }
 
     // Fallback: Try scraping YouTube search with sorting
     console.log('Using YouTube scraping fallback for:', query);
-    const scrapedVideos = await scrapeYouTubeSearch(query, maxResults, sortBy as any);
+    const normalizedSortBy: 'relevance' | 'viewCount' | 'rating' =
+      sortBy === 'relevance' || sortBy === 'rating' ? sortBy : 'viewCount';
+    const scrapedVideos = await scrapeYouTubeSearch(query, maxResults, normalizedSortBy);
     
     if (scrapedVideos && scrapedVideos.length > 0) {
       return NextResponse.json({ videos: scrapedVideos });
@@ -246,7 +339,7 @@ async function findOneShotCourseVideo(query: string) {
         duration: duration || 'Full Course',
       };
     }
-  } catch (error) {
+  } catch {
     console.log('Curated video lookup failed, trying dynamic search for:', query);
   }
 

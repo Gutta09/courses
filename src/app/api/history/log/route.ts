@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongoose';
+import UserViewingHistory from '@/models/UserViewingHistory';
 
 export async function POST(request: Request) {
   try {
@@ -19,13 +20,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'videoUrl is required' }, { status: 400 });
     }
 
-    await prisma.userViewingHistory.create({
-      data: {
-        userId: session.user.id,
-        videoUrl,
-        lessonId: lessonId || null,
-        watchDurationSeconds: typeof watchDurationSeconds === 'number' ? watchDurationSeconds : null,
-      },
+    await connectToDatabase();
+
+    await UserViewingHistory.create({
+      userId: session.user.id,
+      videoUrl,
+      lessonId: lessonId || null,
+      watchDurationSeconds: typeof watchDurationSeconds === 'number' ? watchDurationSeconds : null,
     });
 
     return NextResponse.json({ success: true });

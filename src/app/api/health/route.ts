@@ -1,17 +1,16 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import mongoose from 'mongoose';
+import { connectToDatabase } from '@/lib/mongoose';
 
 export async function GET() {
   try {
-    // Test database connection and create tables if needed
-    const tables = await prisma.$queryRaw`
-      SELECT table_name FROM information_schema.tables 
-      WHERE table_schema = 'public'
-    `;
+    await connectToDatabase();
+    const state = mongoose.connection.readyState;
     
     return NextResponse.json({ 
       status: 'healthy',
-      tables: (tables as any[]).length 
+      database: 'mongodb',
+      connectionState: state,
     });
   } catch (error) {
     console.error('Health check error:', error);

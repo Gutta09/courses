@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Icon } from '@/components/Icons';
 
 export default function HeroSection() {
@@ -13,13 +13,7 @@ export default function HeroSection() {
     "Learning never exhausts the mind. - Leonardo da Vinci",
   ];
 
-  const [randomQuote, setRandomQuote] = useState(quotes[0]);
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-    setRandomQuote(quotes[Math.floor(Math.random() * quotes.length)]);
-  }, []);
+  const [randomQuote] = useState(() => quotes[Math.floor(Math.random() * quotes.length)]);
 
   return (
     <div className="min-h-screen bg-black text-white flex flex-col px-4 py-12">
@@ -41,7 +35,7 @@ export default function HeroSection() {
               href="/auth/signup"
               className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
             >
-              Get Started
+              Try LearnWave Free
             </a>
           </div>
         </div>
@@ -52,28 +46,43 @@ export default function HeroSection() {
         {/* Main Heading */}
         <div className="mb-8">
           <h2 className="text-5xl md:text-7xl font-bold mb-6 bg-linear-to-r from-white to-zinc-400 bg-clip-text text-transparent">
-            Learn Anything, Build Everything
+            AI Study Plans for Engineering Students
           </h2>
           <p className="text-xl md:text-2xl text-zinc-400 mb-8">
-            Generate comprehensive AI-powered courses tailored to your learning goals
+            Upload your syllabus, extract topics instantly, and get the most-viewed YouTube videos for each unit.
           </p>
+        </div>
+
+        <div className="grid sm:grid-cols-3 gap-3 max-w-3xl mx-auto mb-10">
+          <div className="bg-zinc-900/60 border border-zinc-800 rounded-lg px-4 py-3">
+            <p className="text-white font-semibold">30s setup</p>
+            <p className="text-zinc-400 text-sm">Generate a course map from topic or syllabus</p>
+          </div>
+          <div className="bg-zinc-900/60 border border-zinc-800 rounded-lg px-4 py-3">
+            <p className="text-white font-semibold">OCR + parsing</p>
+            <p className="text-zinc-400 text-sm">Extract units from PDF, DOCX, and images</p>
+          </div>
+          <div className="bg-zinc-900/60 border border-zinc-800 rounded-lg px-4 py-3">
+            <p className="text-white font-semibold">Most-viewed videos</p>
+            <p className="text-zinc-400 text-sm">Ranked by topic relevance and YouTube view stats</p>
+          </div>
         </div>
 
         {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
           <Link
-            href="/auth/signin"
+            href="/auth/signup"
             className="px-8 py-4 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 flex items-center justify-center gap-2"
           >
             <Icon.User className="w-5 h-5" />
-            Sign In
+            Start Learning in 30 Seconds
           </Link>
           <Link
-            href="/auth/signup"
+            href="/auth/signin"
             className="px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 flex items-center justify-center gap-2"
           >
             <Icon.Plus className="w-5 h-5" />
-            Get Started
+            I already have an account
           </Link>
         </div>
 
@@ -93,17 +102,17 @@ export default function HeroSection() {
             {
               icon: <Icon.Bolt className="w-8 h-8 text-yellow-400" />,
               title: 'AI-Powered',
-              description: 'Leverage cutting-edge AI to generate personalized learning paths',
+              description: 'Build unit-wise learning plans with AI-generated structure and quizzes',
             },
             {
               icon: <Icon.BookOpen className="w-8 h-8 text-blue-400" />,
               title: 'Comprehensive',
-              description: 'Structured courses from beginner to advanced levels',
+              description: 'From beginner fundamentals to advanced interview-style preparation',
             },
             {
               icon: <Icon.Bullseye className="w-8 h-8 text-green-400" />,
               title: 'Goal-Oriented',
-              description: 'Learn what you need, when you need it',
+              description: 'Focus only on your syllabus topics and exam-relevant outcomes',
             },
           ].map((feature, idx) => (
             <div key={idx} className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-6 hover:border-zinc-700 transition-colors">

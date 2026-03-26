@@ -1,10 +1,11 @@
-import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import { compare } from 'bcryptjs';
 import type { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GitHubProvider from 'next-auth/providers/github';
 import GoogleProvider from 'next-auth/providers/google';
-import { prisma } from './prisma';
+import { connectToDatabase } from './mongoose';
+import User from '@/models/User';
+import UserProfile from '@/models/UserProfile';
 
 const providers: NextAuthOptions['providers'] = [
   CredentialsProvider({
@@ -15,13 +16,13 @@ const providers: NextAuthOptions['providers'] = [
     },
     async authorize(credentials) {
       if (!credentials?.email || !credentials?.password) return null;
-      const user = await prisma.user.findUnique({
-        where: { email: credentials.email },
-      });
-      if (!user || !user.passwordHash) return null;
+      await connectToDatabase();
+      const normalizedEmail = credentials.email.trim().toLowerCase();
+      const user = await User.findOne({ email: normalizedEmail }).lean();
+      if (!user?.passwordHash) return null;
       const isValid = await compare(credentials.password, user.passwordHash);
       if (!isValid) return null;
-      return { id: user.id, email: user.email, name: user.name };
+      return { id: user._id.toString(), email: user.email, name: user.name };
     },
   }),
 ];
@@ -31,7 +32,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && !process
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    }) as any
+    })
   );
 }
 
@@ -40,12 +41,11 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET && !process
     GitHubProvider({
       clientId: process.env.GITHUB_CLIENT_ID,
       clientSecret: process.env.GITHUB_CLIENT_SECRET,
-    }) as any
+    })
   );
 }
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
   session: {
     strategy: 'jwt',
     maxAge: 30 * 24 * 60 * 60, // 30 days
@@ -59,10 +59,9 @@ export const authOptions: NextAuthOptions = {
       try {
         if (session.user && token.sub) {
           session.user.id = token.sub;
+          await connectToDatabase();
           // Fetch user profile data
-          const userProfile = await prisma.userProfile.findUnique({
-            where: { userId: token.sub },
-          });
+          const userProfile = await UserProfile.findOne({ userId: token.sub }).lean();
           if (userProfile) {
             session.user.profile = {
               institution: userProfile.institution,
@@ -79,10 +78,35 @@ export const authOptions: NextAuthOptions = {
       }
       return session;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
+      if (account?.provider !== 'credentials' && user?.email) {
+        await connectToDatabase();
+        const normalizedEmail = user.email.trim().toLowerCase();
+        let dbUser = await User.findOne({ email: normalizedEmail });
+
+        if (!dbUser) {
+          dbUser = await User.create({
+            email: normalizedEmail,
+            name: user.name || null,
+            image: user.image || null,
+            emailVerified: new Date(),
+          });
+        } else if (!dbUser.image && user.image) {
+          dbUser.image = user.image;
+          await dbUser.save();
+        }
+
+        token.sub = dbUser._id.toString();
+      }
+
       if (user) {
         token.id = user.id;
       }
+
+      if (!token.id && token.sub) {
+        token.id = token.sub;
+      }
+
       return token;
     },
   },

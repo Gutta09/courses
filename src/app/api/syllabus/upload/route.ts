@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongoose';
+import Syllabus from '@/models/Syllabus';
+import GeneratedPlaylist from '@/models/GeneratedPlaylist';
 import * as pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
 import Tesseract from 'tesseract.js';
@@ -413,17 +415,17 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
+    await connectToDatabase();
+
     console.log('Final syllabus content length:', syllabus.length);
     console.log('First 500 chars:', syllabus.substring(0, 500));
 
-    const record = await prisma.syllabus.create({
-      data: {
-        userId: session.user.id,
-        institutionName: institution || 'Unknown',
-        courseCode: courseCode || null,
-        semester: semester || null,
-        syllabusContent: syllabus,
-      },
+    const record = await Syllabus.create({
+      userId: session.user.id,
+      institutionName: institution || 'Unknown',
+      courseCode: courseCode || null,
+      semester: semester || null,
+      syllabusContent: syllabus,
     });
 
     const topics = extractTopics(syllabus);
@@ -523,13 +525,11 @@ export async function POST(request: Request) {
       }
     }
 
-    const playlist = await prisma.generatedPlaylist.create({
-      data: {
-        userId: session.user.id,
-        syllabusId: record.id,
-        playlistStructure,
-        videoList,
-      },
+    const playlist = await GeneratedPlaylist.create({
+      userId: session.user.id,
+      syllabusId: record._id.toString(),
+      playlistStructure,
+      videoList,
     });
 
     // Calculate coverage statistics
@@ -549,7 +549,7 @@ export async function POST(request: Request) {
     console.log('===== END SYLLABUS UPLOAD =====\n');
 
     return NextResponse.json({ 
-      playlistId: playlist.id, 
+      playlistId: playlist._id.toString(), 
       topics, 
       videoList,
       coverageStats,

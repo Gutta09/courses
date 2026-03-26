@@ -1,12 +1,22 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Icon } from '@/components/Icons';
 import NotesPanel from '@/components/NotesPanel';
 import CoverageReport from '@/components/CoverageReport';
+import { useToast } from '@/components/ui/ToastProvider';
+
+type CoverageStats = {
+  totalTopics: number;
+  coveredTopics: number;
+  uncoveredTopics: Array<{ number: number; topic: string; suggested: boolean }>;
+  coveragePercentage: number;
+};
 
 export default function SyllabusPage() {
+  const { showToast } = useToast();
   const [institution, setInstitution] = useState('');
   const [courseCode, setCourseCode] = useState('');
   const [semester, setSemester] = useState('');
@@ -14,15 +24,11 @@ export default function SyllabusPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [videos, setVideos] = useState<Array<{ topic: string; videos: Array<{ videoId: string; title: string; channelTitle: string; thumbnail?: string }> }>>([]);
-  const [coverageStats, setCoverageStats] = useState<any>(null);
+  const [coverageStats, setCoverageStats] = useState<CoverageStats | null>(null);
   const [hasGenerated, setHasGenerated] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    // Reserved for future enhancements
-  }, []);
 
   const handleFileUpload = (files: FileList | null) => {
     if (!files) return;
@@ -71,24 +77,37 @@ export default function SyllabusPage() {
       formData.append(`file_${index}`, file);
     });
 
-    const res = await fetch('/api/syllabus/upload', {
-      method: 'POST',
-      body: formData,
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setResult(`Syllabus saved. Playlist ID: ${data.playlistId}`);
-      setVideos(data.videoList || []);
-      setCoverageStats(data.coverageStats || null);
-      setHasGenerated(true);
-      setUploadedFiles([]);
-      setSyllabus('');
-    } else {
-      setResult(data.error || 'Failed to process syllabus');
+    try {
+      const res = await fetch('/api/syllabus/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setResult(`Syllabus saved. Playlist ID: ${data.playlistId}`);
+        setVideos(data.videoList || []);
+        setCoverageStats(data.coverageStats || null);
+        setHasGenerated(true);
+        setUploadedFiles([]);
+        setSyllabus('');
+        showToast('Playlist generated successfully', 'success');
+      } else {
+        setResult(data.error || 'Failed to process syllabus');
+        showToast(data.error || 'Failed to process syllabus', 'error');
+        setVideos([]);
+        setCoverageStats(null);
+        setHasGenerated(false);
+      }
+    } catch (err) {
+      console.error('Syllabus upload failed:', err);
+      setResult('Network error while uploading syllabus. Please try again.');
+      showToast('Network error while uploading syllabus', 'error');
       setVideos([]);
       setCoverageStats(null);
       setHasGenerated(false);
     }
+
     setIsLoading(false);
   };
 
@@ -277,9 +296,11 @@ export default function SyllabusPage() {
                                 }}
                               >
                                 {video.thumbnail && (
-                                  <img
+                                  <Image
                                     src={video.thumbnail}
                                     alt={video.title}
+                                    width={640}
+                                    height={360}
                                     className="w-full h-36 object-cover rounded mb-3"
                                   />
                                 )}

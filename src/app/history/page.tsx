@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Icon } from '@/components/Icons';
+import { useToast } from '@/components/ui/ToastProvider';
 
 interface HistoryItem {
   id: string;
@@ -21,6 +23,7 @@ function getVideoId(url: string): string | null {
 }
 
 export default function HistoryPage() {
+  const { showToast } = useToast();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,14 +32,17 @@ export default function HistoryPage() {
     fetch('/api/history/list')
       .then((res) => res.json())
       .then((data) => setItems(data.items || []))
-      .catch(() => setError('Failed to load history.'))
+      .catch(() => {
+        setError('Failed to load history.');
+        showToast('Failed to load history', 'error');
+      })
       .finally(() => setLoading(false));
-  }, []);
+  }, [showToast]);
 
   return (
     <div className="min-h-screen bg-black text-white">
       <header className="border-b border-zinc-800">
-        <div className="max-w-5xl mx-auto px-6 py-6 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 py-6 flex items-center justify-between">
           <div>
             <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-2 inline-flex items-center gap-1.5">
               <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
@@ -49,10 +55,10 @@ export default function HistoryPage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-12">
+      <main className="max-w-5xl mx-auto px-4 md:px-6 py-12">
         {loading && (
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 text-zinc-400">
-            Loading history...
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 text-zinc-400 flex items-center gap-2">
+            <Icon.Clock className="w-4 h-4" /> Loading history...
           </div>
         )}
         {error && (
@@ -61,8 +67,16 @@ export default function HistoryPage() {
           </div>
         )}
         {!loading && !error && items.length === 0 && (
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 text-zinc-400">
-            No history yet. Start watching videos to see them here.
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center">
+            <Icon.Video className="w-10 h-10 text-zinc-600 mx-auto mb-3" />
+            <p className="text-zinc-300 font-medium">No viewing history yet</p>
+            <p className="text-zinc-500 text-sm mt-1">Start learning from syllabus or generated courses to see activity here.</p>
+            <Link
+              href="/syllabus"
+              className="inline-flex items-center gap-2 mt-4 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm"
+            >
+              <Icon.Upload className="w-4 h-4" /> Upload syllabus
+            </Link>
           </div>
         )}
 
@@ -82,9 +96,11 @@ export default function HistoryPage() {
                 >
                   <div className="flex flex-col md:flex-row gap-4">
                     {thumbnail && (
-                      <img
+                      <Image
                         src={thumbnail}
                         alt="Video thumbnail"
+                        width={320}
+                        height={180}
                         className="w-full md:w-56 h-32 object-cover rounded-lg"
                       />
                     )}

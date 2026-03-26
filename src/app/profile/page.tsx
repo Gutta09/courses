@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Icon } from '@/components/Icons';
+import { useToast } from '@/components/ui/ToastProvider';
 
 interface ProfileFormData {
   name: string;
@@ -36,6 +37,7 @@ const isValidYear = (year: string): boolean => {
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
+  const { showToast } = useToast();
   const [formData, setFormData] = useState<ProfileFormData>({
     name: '',
     email: '',
@@ -114,12 +116,15 @@ export default function ProfilePage() {
 
       if (response.ok) {
         setSuccess(true);
+        showToast('Profile updated successfully', 'success');
         setTimeout(() => setSuccess(false), 3000);
       } else {
         setErrors({ submit: 'Failed to update profile' });
+        showToast('Failed to update profile', 'error');
       }
-    } catch (error) {
+    } catch {
       setErrors({ submit: 'An error occurred while updating profile' });
+      showToast('An error occurred while updating profile', 'error');
     } finally {
       setLoading(false);
     }
@@ -161,7 +166,7 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-6 py-12">
+      <main className="max-w-3xl mx-auto px-4 md:px-6 py-12">
         {success && (
           <div className="mb-6 bg-green-950/40 border border-green-800 rounded-lg p-4 text-sm text-green-200">
             ✓ Profile updated successfully!
@@ -322,7 +327,7 @@ export default function ProfilePage() {
           </section>
 
           {/* Form Actions */}
-          <div className="flex gap-3 pt-4">
+          <div className="flex flex-col sm:flex-row gap-3 pt-4">
             <button
               type="submit"
               disabled={loading}

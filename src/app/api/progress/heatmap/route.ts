@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongoose';
+import ProgressEvent from '@/models/ProgressEvent';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -13,13 +14,14 @@ export async function GET() {
   const start = new Date();
   start.setDate(start.getDate() - days + 1);
 
-  const events = await prisma.progressEvent.findMany({
-    where: {
-      userId: session.user.id,
-      createdAt: { gte: start },
-    },
-    select: { createdAt: true },
-  });
+  await connectToDatabase();
+
+  const events = await ProgressEvent.find({
+    userId: session.user.id,
+    createdAt: { $gte: start },
+  })
+    .select({ createdAt: 1 })
+    .lean();
 
   const buckets = new Map<string, number>();
   for (const event of events) {

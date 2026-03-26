@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongoose';
+import ProgressEvent from '@/models/ProgressEvent';
+import UserProgress from '@/models/UserProgress';
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -16,38 +18,50 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'eventType is required' }, { status: 400 });
     }
 
-    const event = await prisma.progressEvent.create({
-      data: {
-        userId: session.user.id,
-        lessonId: lessonId || null,
-        eventType,
-        metadata: metadata || null,
-      },
+    await connectToDatabase();
+
+    const event = await ProgressEvent.create({
+      userId: session.user.id,
+      lessonId: lessonId || null,
+      eventType,
+      metadata: metadata || null,
     });
 
     if (lessonId) {
-      await prisma.userProgress.upsert({
-        where: {
-          userId_lessonId: {
+      await UserProgress.findOneAndUpdate(
+        {
+          userId: session.user.id,
+          lessonId,
+        },
+        {
+          $set: {
+            completionStatus: completionStatus || 'in_progress',
+            quizScore: typeof quizScore === 'number' ? quizScore : null,
+          },
+          $setOnInsert: {
             userId: session.user.id,
             lessonId,
           },
         },
-        update: {
-          completionStatus: completionStatus || undefined,
-          quizScore: typeof quizScore === 'number' ? quizScore : undefined,
-        },
-        create: {
-          userId: session.user.id,
-          lessonId,
-          completionStatus: completionStatus || 'in_progress',
-          quizScore: typeof quizScore === 'number' ? quizScore : null,
-        },
-      });
+        {
+          upsert: true,
+          new: true,
+        }
+      );
     }
 
-    return NextResponse.json({ event });
+    return NextResponse.json({
+      event: {
+        id: event._id.toString(),
+        userId: event.userId,
+        lessonId: event.lessonId,
+        eventType: event.eventType,
+        metadata: event.metadata,
+        createdAt: event.createdAt,
+      },
+    });
   } catch (error) {
+    console.error('Progress event error:', error);
     return NextResponse.json({ error: 'Failed to record progress' }, { status: 500 });
   }
 }

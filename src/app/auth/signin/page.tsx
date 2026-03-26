@@ -3,14 +3,18 @@
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Icon } from '@/components/Icons';
+import { useToast } from '@/components/ui/ToastProvider';
 
 const hasGoogleOAuth = process.env.NEXT_PUBLIC_GOOGLE_OAUTH === 'true';
 const hasGitHubOAuth = process.env.NEXT_PUBLIC_GITHUB_OAUTH === 'true';
 
 export default function SignInPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -26,40 +30,44 @@ export default function SignInPage() {
         email,
         password,
         redirect: false,
+        callbackUrl,
       });
       
       if (result?.error) {
         setError('Invalid email or password');
+        showToast('Invalid email or password', 'error');
       } else if (result?.ok) {
         // Add a small delay to ensure session is updated before redirect
         await new Promise(resolve => setTimeout(resolve, 500));
-        router.push('/');
+        showToast('Signed in successfully', 'success');
+        router.push(result.url || callbackUrl);
         router.refresh(); // Refresh to get new session
       }
     } catch (err) {
       setError('An error occurred during sign in');
       console.error('Sign in error:', err);
+      showToast('Sign in failed. Please try again.', 'error');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-black text-white flex items-center justify-center px-6">
+    <div className="min-h-screen bg-black text-white flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-xl p-6">
         <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-4 inline-flex items-center gap-1.5">
           <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
         </Link>
         <h1 className="text-2xl font-bold mb-2">Sign in</h1>
         <p className="text-zinc-400 text-sm mb-6">
-          Access your personalized learning dashboard and progress tracking.
+          Continue your AI-powered learning plan and progress tracking.
         </p>
 
         {(hasGoogleOAuth || hasGitHubOAuth) && (
           <div className="space-y-3 mb-6">
             {hasGoogleOAuth && (
               <button
-                onClick={() => signIn('google', { callbackUrl: '/' })}
+                onClick={() => signIn('google', { callbackUrl })}
                 className="w-full py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm flex items-center justify-center gap-2"
               >
                 <Icon.Globe className="w-4 h-4" /> Continue with Google
@@ -67,7 +75,7 @@ export default function SignInPage() {
             )}
             {hasGitHubOAuth && (
               <button
-                onClick={() => signIn('github', { callbackUrl: '/' })}
+                onClick={() => signIn('github', { callbackUrl })}
                 className="w-full py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm flex items-center justify-center gap-2"
               >
                 <Icon.Code className="w-4 h-4" /> Continue with GitHub
@@ -106,7 +114,7 @@ export default function SignInPage() {
             disabled={isLoading}
             className="w-full py-2.5 bg-white text-black rounded-lg font-medium hover:bg-zinc-200 transition-colors"
           >
-            {isLoading ? 'Signing in…' : 'Sign in'}
+            {isLoading ? 'Signing in…' : 'Continue to dashboard'}
           </button>
         </form>
 
