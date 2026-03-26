@@ -14,7 +14,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     await connectToDatabase();
 
-    const note = await CourseNote.findById(id).lean();
+    const note = await CourseNote.findById(id).lean<{ userId: string } | null>();
 
     if (!note || note.userId !== session.user.id) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -39,7 +39,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     await connectToDatabase();
 
-    const note = await CourseNote.findById(id).lean();
+    const note = await CourseNote.findById(id).lean<{ userId: string } | null>();
 
     if (!note || note.userId !== session.user.id) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -51,7 +51,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       id,
       { content },
       { new: true }
-    ).lean();
+    ).lean<Record<string, unknown> | null>();
 
     return NextResponse.json({ success: true, note: updated });
   } catch (error) {

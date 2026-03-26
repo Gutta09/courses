@@ -35,10 +35,10 @@ export async function POST(request: Request) {
     // Create default UserProfile
     try {
       await UserProfile.updateOne({
-        userId: user._id.toString(),
+        userId: String(user._id),
       }, {
         $setOnInsert: {
-          userId: user._id.toString(),
+          userId: String(user._id),
           preferredLanguages: [],
           preferredTopics: [],
           trackPreference: 'beginner',
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       user: {
-        id: user._id.toString(),
+        id: String(user._id),
         email: user.email,
         name: user.name,
       },

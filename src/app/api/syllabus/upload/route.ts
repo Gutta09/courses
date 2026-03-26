@@ -527,7 +527,7 @@ export async function POST(request: Request) {
 
     const playlist = await GeneratedPlaylist.create({
       userId: session.user.id,
-      syllabusId: record._id.toString(),
+      syllabusId: String(record._id),
       playlistStructure,
       videoList,
     });
@@ -549,7 +549,7 @@ export async function POST(request: Request) {
     console.log('===== END SYLLABUS UPLOAD =====\n');
 
     return NextResponse.json({ 
-      playlistId: playlist._id.toString(), 
+      playlistId: String(playlist._id), 
       topics, 
       videoList,
       coverageStats,

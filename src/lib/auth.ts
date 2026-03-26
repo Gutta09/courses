@@ -7,6 +7,22 @@ import { connectToDatabase } from './mongoose';
 import User from '@/models/User';
 import UserProfile from '@/models/UserProfile';
 
+type AuthUserRecord = {
+  _id: unknown;
+  email: string;
+  name?: string | null;
+  passwordHash?: string | null;
+};
+
+type ProfileRecord = {
+  institution?: string | null;
+  bio?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  graduation_year?: string | null;
+  major?: string | null;
+};
+
 const providers: NextAuthOptions['providers'] = [
   CredentialsProvider({
     name: 'Email & Password',
@@ -18,11 +34,11 @@ const providers: NextAuthOptions['providers'] = [
       if (!credentials?.email || !credentials?.password) return null;
       await connectToDatabase();
       const normalizedEmail = credentials.email.trim().toLowerCase();
-      const user = await User.findOne({ email: normalizedEmail }).lean();
+      const user = await User.findOne({ email: normalizedEmail }).lean<AuthUserRecord | null>();
       if (!user?.passwordHash) return null;
       const isValid = await compare(credentials.password, user.passwordHash);
       if (!isValid) return null;
-      return { id: user._id.toString(), email: user.email, name: user.name };
+      return { id: String(user._id), email: user.email, name: user.name };
     },
   }),
 ];
@@ -61,7 +77,7 @@ export const authOptions: NextAuthOptions = {
           session.user.id = token.sub;
           await connectToDatabase();
           // Fetch user profile data
-          const userProfile = await UserProfile.findOne({ userId: token.sub }).lean();
+          const userProfile = await UserProfile.findOne({ userId: token.sub }).lean<ProfileRecord | null>();
           if (userProfile) {
             session.user.profile = {
               institution: userProfile.institution,
@@ -82,21 +98,29 @@ export const authOptions: NextAuthOptions = {
       if (account?.provider !== 'credentials' && user?.email) {
         await connectToDatabase();
         const normalizedEmail = user.email.trim().toLowerCase();
-        let dbUser = await User.findOne({ email: normalizedEmail });
+        let dbUser = await User.findOne({ email: normalizedEmail }).lean<AuthUserRecord | null>();
 
         if (!dbUser) {
-          dbUser = await User.create({
+          const createdUser = await User.create({
             email: normalizedEmail,
             name: user.name || null,
             image: user.image || null,
             emailVerified: new Date(),
           });
-        } else if (!dbUser.image && user.image) {
-          dbUser.image = user.image;
-          await dbUser.save();
+          dbUser = {
+            _id: createdUser._id,
+            email: createdUser.email,
+            name: createdUser.name,
+            passwordHash: createdUser.passwordHash,
+          };
+        } else if (user.image) {
+          await User.updateOne(
+            { _id: dbUser._id, image: null },
+            { $set: { image: user.image } }
+          );
         }
 
-        token.sub = dbUser._id.toString();
+        token.sub = String(dbUser._id);
       }
 
       if (user) {

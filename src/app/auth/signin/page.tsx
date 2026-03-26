@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,6 +11,14 @@ const hasGoogleOAuth = process.env.NEXT_PUBLIC_GOOGLE_OAUTH === 'true';
 const hasGitHubOAuth = process.env.NEXT_PUBLIC_GITHUB_OAUTH === 'true';
 
 export default function SignInPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-black text-white flex items-center justify-center px-4 py-8">Loading sign in…</div>}>
+      <SignInContent />
+    </Suspense>
+  );
+}
+
+function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') || '/';

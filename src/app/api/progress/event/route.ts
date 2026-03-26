@@ -52,7 +52,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       event: {
-        id: event._id.toString(),
+        id: String(event._id),
         userId: event.userId,
         lessonId: event.lessonId,
         eventType: event.eventType,

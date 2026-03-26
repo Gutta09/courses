@@ -35,7 +35,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       notes: notes.map((note) => ({
-        id: note._id.toString(),
+        id: String(note._id),
         userId: note.userId,
         videoUrl: note.videoUrl,
         topic: note.topic,

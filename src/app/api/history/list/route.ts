@@ -19,7 +19,7 @@ export async function GET() {
       .lean();
 
     const mapped = items.map((item) => ({
-      id: item._id.toString(),
+      id: String(item._id),
       videoUrl: item.videoUrl,
       createdAt: item.createdAt,
       lesson: null,

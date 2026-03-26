@@ -104,7 +104,7 @@ export async function PUT(request: NextRequest) {
       {
         message: 'Profile updated successfully',
         user: {
-          id: updatedUser._id.toString(),
+          id: String(updatedUser._id),
           name: updatedUser.name,
           email: updatedUser.email,
         },

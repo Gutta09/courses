@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       timestamp: typeof timestamp === 'number' ? timestamp : null,
     });
 
-    return NextResponse.json({ success: true, noteId: note._id.toString() });
+    return NextResponse.json({ success: true, noteId: String(note._id) });
   } catch (error) {
     console.error('Error saving note:', error);
     return NextResponse.json({ error: 'Failed to save note' }, { status: 500 });

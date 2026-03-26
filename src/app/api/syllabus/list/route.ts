@@ -18,7 +18,7 @@ export async function GET() {
       .sort({ uploadedAt: -1 })
       .lean();
 
-    const syllabusIds = syllabi.map((s) => s._id.toString());
+    const syllabusIds = syllabi.map((s) => String(s._id));
     const playlists = await GeneratedPlaylist.find({
       syllabusId: { $in: syllabusIds },
     }).lean();
@@ -32,15 +32,15 @@ export async function GET() {
     }
 
     const items = syllabi.map((item) => ({
-      id: item._id.toString(),
+      id: String(item._id),
       userId: item.userId,
       institutionName: item.institutionName,
       courseCode: item.courseCode,
       semester: item.semester,
       syllabusContent: item.syllabusContent,
       uploadedAt: item.uploadedAt,
-      playlists: (playlistBySyllabus.get(item._id.toString()) || []).map((p) => ({
-        id: p._id.toString(),
+      playlists: (playlistBySyllabus.get(String(item._id)) || []).map((p) => ({
+        id: String(p._id),
         userId: p.userId,
         syllabusId: p.syllabusId,
         playlistStructure: p.playlistStructure,
