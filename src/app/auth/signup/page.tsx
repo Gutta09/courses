@@ -103,15 +103,15 @@ export default function SignUpPage() {
 
   return (
     <div className="min-h-screen bg-black text-white flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-        <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-4 inline-flex items-center gap-1.5">
+      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-xl p-6 animate-fade-in-up">
+        <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-4 inline-flex items-center gap-1.5 transition-hover">
           <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
         </Link>
         <h1 className="text-2xl font-bold mb-2">Create account</h1>
         <p className="text-zinc-400 text-sm mb-6">Get your personalized AI study flow in under a minute.</p>
 
         {error && (
-          <div className="mb-4 text-sm text-red-300 bg-red-900/30 border border-red-800 rounded p-2">
+          <div className="mb-4 text-sm text-red-300 bg-red-900/30 border border-red-800 rounded p-2 animate-fade-in-up">
             {error}
           </div>
         )}
@@ -123,7 +123,7 @@ export default function SignUpPage() {
               placeholder="First name"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500"
+              className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500 form-input-transition"
               required
             />
             <input
@@ -131,7 +131,7 @@ export default function SignUpPage() {
               placeholder="Last name"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500"
+              className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500 form-input-transition"
               required
             />
           </div>
@@ -140,7 +140,7 @@ export default function SignUpPage() {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500"
+            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500 form-input-transition"
             required
           />
           <input
@@ -148,7 +148,7 @@ export default function SignUpPage() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500"
+            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500 form-input-transition"
             required
           />
           <input
@@ -156,13 +156,13 @@ export default function SignUpPage() {
             placeholder="Confirm password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500"
+            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500 form-input-transition"
             required
           />
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 bg-white text-black rounded-lg font-medium hover:bg-zinc-200 transition-colors disabled:opacity-50"
+            className="w-full py-2.5 bg-white text-black rounded-lg font-medium hover:bg-zinc-200 color-transition button-hover disabled:opacity-50"
           >
             {isLoading ? 'Creating…' : 'Create free account'}
           </button>
@@ -181,7 +181,7 @@ export default function SignUpPage() {
           type="button"
           onClick={handleGoogleSignUp}
           disabled={isGoogleLoading}
-          className="w-full py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg font-medium hover:bg-zinc-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg font-medium hover:bg-zinc-700 color-transition button-hover flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24">
             <path
@@ -206,7 +206,7 @@ export default function SignUpPage() {
 
         <p className="text-xs text-zinc-500 mt-4">
           Already have an account?{' '}
-          <Link href="/auth/signin" className="text-zinc-300 hover:text-white">
+          <Link href="/auth/signin" className="text-zinc-300 hover:text-white transition-hover">
             Sign in
           </Link>
         </p>

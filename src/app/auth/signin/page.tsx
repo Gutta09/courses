@@ -62,8 +62,8 @@ function SignInContent() {
 
   return (
     <div className="min-h-screen bg-black text-white flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-        <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-4 inline-flex items-center gap-1.5">
+      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-xl p-6 animate-fade-in-up">
+        <Link href="/" className="text-zinc-400 hover:text-white text-sm mb-4 inline-flex items-center gap-1.5 transition-hover">
           <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
         </Link>
         <h1 className="text-2xl font-bold mb-2">Sign in</h1>
@@ -72,11 +72,11 @@ function SignInContent() {
         </p>
 
         {(hasGoogleOAuth || hasGitHubOAuth) && (
-          <div className="space-y-3 mb-6">
+          <div className="space-y-3 mb-6 animate-fade-in-up">
             {hasGoogleOAuth && (
               <button
                 onClick={() => signIn('google', { callbackUrl })}
-                className="w-full py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm flex items-center justify-center gap-2 color-transition button-hover"
               >
                 <Icon.Globe className="w-4 h-4" /> Continue with Google
               </button>
@@ -84,7 +84,7 @@ function SignInContent() {
             {hasGitHubOAuth && (
               <button
                 onClick={() => signIn('github', { callbackUrl })}
-                className="w-full py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm flex items-center justify-center gap-2 color-transition button-hover"
               >
                 <Icon.Code className="w-4 h-4" /> Continue with GitHub
               </button>
@@ -95,7 +95,7 @@ function SignInContent() {
         <div className="text-center text-xs text-zinc-500 mb-4">Sign in with email</div>
 
         {error && (
-          <div className="mb-4 text-sm text-red-300 bg-red-900/30 border border-red-800 rounded p-3">
+          <div className="mb-4 text-sm text-red-300 bg-red-900/30 border border-red-800 rounded p-3 animate-fade-in-up">
             {error}
           </div>
         )}
@@ -106,7 +106,7 @@ function SignInContent() {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500"
+            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500 form-input-transition"
             required
           />
           <input
@@ -114,13 +114,13 @@ function SignInContent() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500"
+            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white focus:outline-none focus:border-zinc-500 form-input-transition"
             required
           />
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 bg-white text-black rounded-lg font-medium hover:bg-zinc-200 transition-colors"
+            className="w-full py-2.5 bg-white text-black rounded-lg font-medium hover:bg-zinc-200 color-transition button-hover disabled:opacity-50"
           >
             {isLoading ? 'Signing in…' : 'Continue to dashboard'}
           </button>
@@ -128,7 +128,7 @@ function SignInContent() {
 
         <p className="text-xs text-zinc-500 mt-4">
           New here?{' '}
-          <Link href="/auth/signup" className="text-zinc-300 hover:text-white">
+          <Link href="/auth/signup" className="text-zinc-300 hover:text-white transition-hover">
             Create an account
           </Link>
         </p>

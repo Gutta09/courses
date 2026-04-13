@@ -120,7 +120,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Header */}
-      <header className="border-b border-zinc-800">
+      <header className="border-b border-zinc-800 animate-fade-in-down">
         <div className="max-w-4xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold">LearnWave</h1>
@@ -129,34 +129,34 @@ export default function Home() {
           <div className="flex flex-wrap items-center gap-2">
             <a
               href="/syllabus"
-              className="text-sm bg-blue-900/50 hover:bg-blue-800/50 text-blue-300 px-3 py-2 rounded-lg"
+              className="text-sm bg-blue-900/50 hover:bg-blue-800/50 text-blue-300 px-3 py-2 rounded-lg transition-hover button-hover"
             >
               <Icon.Upload className="w-4 h-4 inline mr-1" />
               Upload Syllabus
             </a>
             <a
               href="/history"
-              className="text-sm bg-zinc-800 hover:bg-zinc-700 text-white px-3 py-2 rounded-lg"
+              className="text-sm bg-zinc-800 hover:bg-zinc-700 text-white px-3 py-2 rounded-lg transition-hover button-hover"
             >
               History
             </a>
             <a
               href="/dashboard"
-              className="text-sm bg-zinc-800 hover:bg-zinc-700 text-white px-3 py-2 rounded-lg"
+              className="text-sm bg-zinc-800 hover:bg-zinc-700 text-white px-3 py-2 rounded-lg transition-hover button-hover"
             >
               Dashboard
             </a>
             {status === 'authenticated' ? (
               <button
                 onClick={() => signOut({ redirect: true, callbackUrl: '/' })}
-                className="text-sm bg-red-900/50 hover:bg-red-800/50 text-red-300 px-3 py-2 rounded-lg"
+                className="text-sm bg-red-900/50 hover:bg-red-800/50 text-red-300 px-3 py-2 rounded-lg transition-hover button-hover"
               >
                 Logout
               </button>
             ) : (
               <a
                 href="/auth/signin"
-                className="text-sm bg-zinc-800 hover:bg-zinc-700 text-white px-3 py-2 rounded-lg"
+                className="text-sm bg-zinc-800 hover:bg-zinc-700 text-white px-3 py-2 rounded-lg transition-hover button-hover"
               >
                 Sign in
               </a>
@@ -167,7 +167,7 @@ export default function Home() {
 
       <main className="max-w-4xl mx-auto px-4 md:px-6 py-12">
         {error && (
-          <div className="mb-8">
+          <div className="mb-8 animate-fade-in-up">
             <div className="bg-red-950/50 border border-red-800 text-red-300 px-4 py-3 rounded-lg flex items-center justify-between">
               <span>{error}</span>
               <button onClick={() => setError(null)} className="text-red-300 hover:text-white">
@@ -178,12 +178,12 @@ export default function Home() {
         )}
 
         {/* Course Generator Form */}
-        <section className="mb-16">
+        <section className="mb-16 animate-fade-in-up stagger-item">
           <CourseGeneratorForm onGenerate={handleGenerateCourse} isLoading={isLoading} />
         </section>
 
         {/* Featured Courses */}
-        <section>
+        <section className="animate-fade-in-up stagger-item">
           <h2 className="text-xl font-semibold mb-6">Featured Courses</h2>
           
           {loadingPopular ? (
@@ -198,8 +198,12 @@ export default function Home() {
             </div>
           ) : popularCourses.length > 0 ? (
             <div className="grid md:grid-cols-2 gap-6">
-              {popularCourses.slice(0, 2).map((course) => (
-                <div key={course.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:border-zinc-700 transition-colors">
+              {popularCourses.slice(0, 2).map((course, index) => (
+                <div 
+                  key={course.id} 
+                  className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:border-zinc-700 transition-hover button-hover card-enter stagger-item"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                >
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <span className="text-xs bg-orange-900/50 text-orange-400 px-2 py-1 rounded">TRENDING</span>
@@ -215,7 +219,7 @@ export default function Home() {
                   </div>
                   <button
                     onClick={() => alert('Course details coming soon!')}
-                    className="w-full py-2.5 bg-zinc-800 text-white rounded-lg font-medium hover:bg-zinc-700 transition-colors"
+                    className="w-full py-2.5 bg-zinc-800 text-white rounded-lg font-medium hover:bg-zinc-700 color-transition button-hover"
                   >
                     View Course
                   </button>
@@ -223,7 +227,7 @@ export default function Home() {
               ))}
             </div>
           ) : (
-            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center animate-fade-in-up">
               <Icon.Lightbulb className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
               <p className="text-zinc-400">No featured courses yet. Complete some courses to see trending content here!</p>
             </div>
@@ -233,8 +237,8 @@ export default function Home() {
         <LanguageCourseGrid />
 
         {/* AI Workflow Section */}
-        <section className="mt-12">
-          <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-6">
+        <section className="mt-12 animate-fade-in-up stagger-item">
+          <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-6 transition-hover button-hover">
             <div className="flex items-center gap-3 mb-4">
               <Icon.Robot className="w-6 h-6 text-blue-400" />
               <div>
@@ -245,31 +249,31 @@ export default function Home() {
             <div className="flex flex-wrap gap-3">
               <a
                 href="/workflow"
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm transition-colors"
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm color-transition button-hover"
               >
                 C++ Pointers Workflow
               </a>
               <a
                 href="/dsa-workflow"
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm transition-colors"
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm color-transition button-hover"
               >
                 DSA Course Workflow
               </a>
               <a
                 href="/course-system"
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm transition-colors"
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm color-transition button-hover"
               >
                 Universal Course System
               </a>
               <a
                 href="/personalization"
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm transition-colors"
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm color-transition button-hover"
               >
                 Personalization Blueprint
               </a>
               <a
                 href="/syllabus"
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm transition-colors"
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm color-transition button-hover"
               >
                 Syllabus Upload
               </a>
@@ -279,7 +283,7 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-800 mt-16">
+      <footer className="border-t border-zinc-800 mt-16 animate-fade-in-up">
         <div className="max-w-4xl mx-auto px-6 py-8 text-center text-zinc-500 text-sm">
           <p>Powered by OpenAI & YouTube API</p>
           <p className="mt-1">LearnWave © 2026</p>
