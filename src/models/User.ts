@@ -2,6 +2,8 @@ import { model, models, Schema, type InferSchemaType } from 'mongoose';
 
 const UserSchema = new Schema(
   {
+    firstName: { type: String, trim: true },
+    lastName: { type: String, trim: true },
     name: { type: String, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     emailVerified: { type: Date, default: null },

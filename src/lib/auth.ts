@@ -10,6 +10,8 @@ import UserProfile from '@/models/UserProfile';
 type AuthUserRecord = {
   _id: unknown;
   email: string;
+  firstName?: string | null;
+  lastName?: string | null;
   name?: string | null;
   passwordHash?: string | null;
 };
@@ -38,7 +40,13 @@ const providers: NextAuthOptions['providers'] = [
       if (!user?.passwordHash) return null;
       const isValid = await compare(credentials.password, user.passwordHash);
       if (!isValid) return null;
-      return { id: String(user._id), email: user.email, name: user.name };
+      return {
+        id: String(user._id),
+        email: user.email,
+        name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+        firstName: user.firstName,
+        lastName: user.lastName,
+      };
     },
   }),
 ];
@@ -101,8 +109,15 @@ export const authOptions: NextAuthOptions = {
         let dbUser = await User.findOne({ email: normalizedEmail }).lean<AuthUserRecord | null>();
 
         if (!dbUser) {
+          // Extract first and last name from user.name if available
+          const nameParts = (user.name || '').split(' ');
+          const firstName = nameParts[0] || '';
+          const lastName = nameParts.slice(1).join(' ') || '';
+
           const createdUser = await User.create({
             email: normalizedEmail,
+            firstName: firstName || null,
+            lastName: lastName || null,
             name: user.name || null,
             image: user.image || null,
             emailVerified: new Date(),
@@ -110,6 +125,8 @@ export const authOptions: NextAuthOptions = {
           dbUser = {
             _id: createdUser._id,
             email: createdUser.email,
+            firstName: createdUser.firstName,
+            lastName: createdUser.lastName,
             name: createdUser.name,
             passwordHash: createdUser.passwordHash,
           };

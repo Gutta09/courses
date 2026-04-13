@@ -7,7 +7,9 @@ declare global {
   } | undefined;
 }
 
-const MONGODB_URI = process.env.MONGODB_URI;
+const MONGODB_URI =
+  process.env.MONGODB_URI ||
+  (process.env.NODE_ENV !== 'production' ? 'mongodb://127.0.0.1:27017/learnwave' : undefined);
 
 const cached =
   global.mongooseConnection ||
@@ -32,6 +34,12 @@ export async function connectToDatabase() {
     });
   }
 
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (error) {
+    cached.promise = null;
+    throw error;
+  }
+
   return cached.conn;
 }
