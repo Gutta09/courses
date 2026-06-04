@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import { Icon } from '@/components/Icons';
 import NotesPanel from '@/components/NotesPanel';
 import CoverageReport from '@/components/CoverageReport';
@@ -16,7 +17,16 @@ type CoverageStats = {
 };
 
 export default function SyllabusPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-black text-white flex items-center justify-center px-4 py-8">Loading syllabus…</div>}>
+      <SyllabusContent />
+    </Suspense>
+  );
+}
+
+function SyllabusContent() {
   const { showToast } = useToast();
+  const searchParams = useSearchParams();
   const [institution, setInstitution] = useState('');
   const [courseCode, setCourseCode] = useState('');
   const [semester, setSemester] = useState('');
@@ -29,6 +39,7 @@ export default function SyllabusPage() {
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoSubmitRef = useRef(false);
 
   const handleFileUpload = (files: FileList | null) => {
     if (!files) return;
@@ -62,18 +73,29 @@ export default function SyllabusPage() {
     setUploadedFiles(uploadedFiles.filter((_, i) => i !== index));
   };
 
-  const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const generateSyllabus = useCallback(async (input?: {
+    institution: string;
+    courseCode: string;
+    semester: string;
+    syllabus: string;
+    uploadedFiles: File[];
+  }) => {
+    const currentInstitution = input?.institution ?? institution;
+    const currentCourseCode = input?.courseCode ?? courseCode;
+    const currentSemester = input?.semester ?? semester;
+    const currentSyllabus = input?.syllabus ?? syllabus;
+    const currentUploadedFiles = input?.uploadedFiles ?? uploadedFiles;
+
     setIsLoading(true);
     setResult(null);
     setHasGenerated(false);
 
     const formData = new FormData();
-    formData.append('institution', institution);
-    formData.append('courseCode', courseCode);
-    formData.append('semester', semester);
-    formData.append('syllabus', syllabus);
-    uploadedFiles.forEach((file, index) => {
+    formData.append('institution', currentInstitution);
+    formData.append('courseCode', currentCourseCode);
+    formData.append('semester', currentSemester);
+    formData.append('syllabus', currentSyllabus);
+    currentUploadedFiles.forEach((file, index) => {
       formData.append(`file_${index}`, file);
     });
 
@@ -109,7 +131,68 @@ export default function SyllabusPage() {
     }
 
     setIsLoading(false);
+  }, [institution, courseCode, semester, syllabus, uploadedFiles, showToast]);
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await generateSyllabus();
   };
+
+  useEffect(() => {
+    const institutionParam = searchParams.get('institution')?.trim() || '';
+    const courseCodeParam = searchParams.get('courseCode')?.trim() || '';
+    const semesterParam = searchParams.get('semester')?.trim() || '';
+
+    if (institutionParam) setInstitution(institutionParam);
+    if (courseCodeParam) setCourseCode(courseCodeParam);
+    if (semesterParam) setSemester(semesterParam);
+
+    const quickSearchVideos = async (inst: string, code: string) => {
+      setIsLoading(true);
+      setResult(null);
+      setHasGenerated(false);
+      try {
+        const res = await fetch('/api/youtube', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: `${inst} ${code} syllabus`, maxResults: 10, order: 'viewCount' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        const found = data.videos || [];
+        setVideos([{ topic: `${inst} ${code}`, videos: found }]);
+        setCoverageStats(null);
+        setHasGenerated(true);
+        if (!res.ok) {
+          setResult(data.error || 'No videos found for this course');
+          showToast(data.error || 'No videos found for this course', 'error');
+        }
+      } catch (err) {
+        console.error('Quick search failed:', err);
+        setResult('Network error while fetching videos');
+        showToast('Network error while fetching videos', 'error');
+        setVideos([] as any);
+        setHasGenerated(false);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (institutionParam && courseCodeParam && !autoSubmitRef.current) {
+      autoSubmitRef.current = true;
+      // If user did not provide syllabus text or files, perform a quick YouTube search
+      if (!syllabus.trim() && uploadedFiles.length === 0) {
+        void quickSearchVideos(institutionParam, courseCodeParam);
+      } else {
+        void generateSyllabus({
+          institution: institutionParam,
+          courseCode: courseCodeParam,
+          semester: semesterParam,
+          syllabus: '',
+          uploadedFiles: [],
+        });
+      }
+    }
+  }, [generateSyllabus, searchParams, showToast, syllabus, uploadedFiles]);
 
   return (
     <div className="min-h-screen bg-black text-white">

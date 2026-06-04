@@ -13,8 +13,6 @@ const UserSchema = new Schema(
   { timestamps: true }
 );
 
-UserSchema.index({ email: 1 }, { unique: true });
-
 export type UserDocument = InferSchemaType<typeof UserSchema> & { _id: { toString(): string } };
 
 const User = models.User || model('User', UserSchema);
