@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { aiWorkflowPrompts } from '@/data/cpp-pointers-course';
 import { Icon } from '@/components/Icons';
 
@@ -61,9 +62,9 @@ export default function AIWorkflowPage() {
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
-          <a href="/" className="text-blue-600 hover:text-blue-300 text-sm mb-4 inline-flex items-center gap-1.5">
+          <Link href="/" className="text-blue-600 hover:text-blue-300 text-sm mb-4 inline-flex items-center gap-1.5">
             <Icon.ChevronLeft className="w-3 h-3" /> Back to LearnWave
-          </a>
+          </Link>
           <h1 className="text-4xl font-bold text-gray-900 mb-4 flex items-center justify-center gap-2">
             <Icon.Robot className="w-7 h-7 text-blue-600" /> AI Course Building Workflow
           </h1>
@@ -215,7 +216,7 @@ export default function AIWorkflowPage() {
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-blue-600">•</span>
-                  Use action verbs: "Understand", "Apply", "Create"
+                  Use action verbs: &quot;Understand&quot;, &quot;Apply&quot;, &quot;Create&quot;
                 </li>
               </ul>
             </div>

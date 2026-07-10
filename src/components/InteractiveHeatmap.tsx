@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+
+const emptySubscribe = () => () => {};
 
 interface HeatmapDay {
   date: string;
@@ -27,20 +29,12 @@ const monthNames = [
 ];
 
 export default function InteractiveHeatmap({ data }: InteractiveHeatmapProps) {
-  const doodleRef = useRef<HTMLDivElement>(null);
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
+  // Render the calendar only after hydration since it depends on the client's clock
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   // Create a map of dates to counts for faster lookup
   const dataMap = new Map(data.map((d) => [d.date, d.count]));
-
-  useEffect(() => {
-    updateCalendar(currentDate);
-  }, [currentDate, data]);
 
   const getColorForCount = (count: number): string => {
     if (count === 0) return '#e5e7eb';
@@ -49,73 +43,23 @@ export default function InteractiveHeatmap({ data }: InteractiveHeatmapProps) {
     return '#4ade80'; // green-400
   };
 
-  const updateCalendar = (date: Date) => {
-    const newDate = new Date(date);
-    newDate.setDate(1);
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  // Monday-first grid: Sunday (0) wraps to column 7
+  const firstDayOfWeek = new Date(year, month, 1).getDay() || 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-    const firstDayOfMonth = newDate.getUTCDay() || 7;
-    const currentMonth = newDate.getMonth();
-    const currentYear = newDate.getFullYear();
-
-    const nextMonth = new Date(currentYear, currentMonth + 1, 1);
-    const firstDayOfNextMonth = nextMonth.getUTCDay() || 7;
-    nextMonth.setDate(nextMonth.getDate() - 1);
-
-    const numberOfDays = nextMonth.getDate();
-    const trailingFirstWeek = firstDayOfMonth === 1 ? 0 : 1;
-    const trailingLastWeek = firstDayOfNextMonth === 7 ? 0 : 1;
-
-    const rows =
-      trailingFirstWeek +
-      Math.floor((numberOfDays + (trailingFirstWeek ? -7 + firstDayOfMonth : 0)) / 7) +
-      trailingLastWeek;
-
-    // Generate grid items with data
-    let gridItems = '';
-
-    for (let row = 1; row <= rows; row++) {
-      for (let col = 1; col <= 7; col++) {
-        let dayNum = -1;
-        let isCurrentMonth = false;
-
-        if (
-          row === trailingFirstWeek + 1 &&
-          col >= firstDayOfMonth
-        ) {
-          dayNum = col - firstDayOfMonth + 1;
-          isCurrentMonth = true;
-        } else if (row > trailingFirstWeek + 1) {
-          const dayOfMonth = (row - trailingFirstWeek - 1) * 7 + (col - firstDayOfMonth + 1);
-          if (dayOfMonth > 0 && dayOfMonth <= numberOfDays) {
-            dayNum = dayOfMonth;
-            isCurrentMonth = true;
-          }
-        }
-
-        if (isCurrentMonth && dayNum > 0) {
-          const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-          const count = dataMap.get(dateStr) || 0;
-          const color = getColorForCount(count);
-
-          gridItems += `
-            <div 
-              class="heatmap-cell" 
-              style="background-color: ${color}" 
-              title="${dateStr}: ${count} activities"
-              data-date="${dateStr}"
-              data-count="${count}"
-            ></div>
-          `;
-        } else {
-          gridItems += `<div class="heatmap-cell-empty"></div>`;
-        }
-      }
-    }
-
-    if (doodleRef.current) {
-      doodleRef.current.innerHTML = gridItems;
-    }
-  };
+  const cells: ({ date: string; count: number } | null)[] = [];
+  for (let i = 1; i < firstDayOfWeek; i++) {
+    cells.push(null);
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    cells.push({ date: dateStr, count: dataMap.get(dateStr) || 0 });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push(null);
+  }
 
   const prevMonth = () => {
     const newDate = new Date(currentDate);
@@ -265,7 +209,22 @@ export default function InteractiveHeatmap({ data }: InteractiveHeatmapProps) {
           </button>
         </div>
 
-        <div className="heatmap-grid" ref={doodleRef}></div>
+        <div className="heatmap-grid">
+          {cells.map((cell, i) =>
+            cell ? (
+              <div
+                key={cell.date}
+                className="heatmap-cell"
+                style={{ backgroundColor: getColorForCount(cell.count) }}
+                title={`${cell.date}: ${cell.count} activities`}
+                data-date={cell.date}
+                data-count={cell.count}
+              ></div>
+            ) : (
+              <div key={`empty-${i}`} className="heatmap-cell-empty"></div>
+            )
+          )}
+        </div>
 
         <div className="heatmap-legend">
           <span>Less</span>

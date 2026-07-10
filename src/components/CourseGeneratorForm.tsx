@@ -67,9 +67,7 @@ export default function CourseGeneratorForm({ onGenerate, isLoading }: CourseGen
     'Julia': ['Multiple Dispatch', 'Type System', 'Performance', 'Arrays & Broadcasting', 'Plotting', 'Numerical Computing', 'Packages'],
   };
 
-  const filteredTopics = useMemo(() => {
-    return languageTopics[language] || [];
-  }, [language]);
+  const filteredTopics = languageTopics[language] || [];
 
   return (
     <div className="max-w-2xl mx-auto">

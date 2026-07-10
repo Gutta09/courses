@@ -72,7 +72,7 @@ export default function CoverageReport({ stats }: CoverageReportProps) {
           </h4>
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
           <p className="text-amber-600 text-sm">
-            AI couldn't find suitable videos for these topics. Consider these options:
+            AI couldn&apos;t find suitable videos for these topics. Consider these options:
           </p>
           <ul className="mt-3 space-y-2 text-sm text-orange-200">
             <li>• Search manually on YouTube for alternative videos</li>

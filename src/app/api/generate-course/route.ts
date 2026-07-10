@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Course, Lesson, QuizQuestion, YouTubeVideo } from '@/types/course';
+import { Course, Lesson, YouTubeVideo } from '@/types/course';
 
 const SYSTEM_PROMPT = `You are an expert educational course designer. Your task is to create comprehensive, well-structured courses on any topic.
 

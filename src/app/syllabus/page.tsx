@@ -170,7 +170,7 @@ function SyllabusContent() {
         console.error('Quick search failed:', err);
         setResult('Network error while fetching videos');
         showToast('Network error while fetching videos', 'error');
-        setVideos([] as any);
+        setVideos([]);
         setHasGenerated(false);
       } finally {
         setIsLoading(false);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { DSAChapter, DSALesson, CodeExample, QuizQuestion } from '@/types/dsa-course';
 import { Icon } from './Icons';
 
@@ -27,10 +27,11 @@ export default function DSACourseViewer({ course, onBack }: DSACourseViewerProps
   const currentChapter = course.chapters.find(c => c.id === activeChapter);
   const currentLesson = currentChapter?.lessons.find(l => l.id === activeLesson);
 
-  useEffect(() => {
+  const selectLesson = (lessonId: string | null) => {
+    setActiveLesson(lessonId);
     setQuizAnswers({});
     setShowQuizResults(false);
-  }, [activeLesson]);
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900">
@@ -83,7 +84,7 @@ export default function DSACourseViewer({ course, onBack }: DSACourseViewerProps
                 <button
                   onClick={() => {
                     setActiveChapter(chapter.id);
-                    setActiveLesson(null);
+                    selectLesson(null);
                   }}
                   className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
                     activeChapter === chapter.id
@@ -101,7 +102,7 @@ export default function DSACourseViewer({ course, onBack }: DSACourseViewerProps
                     {chapter.lessons.map((lesson, idx) => (
                       <button
                         key={lesson.id}
-                        onClick={() => setActiveLesson(lesson.id)}
+                        onClick={() => selectLesson(lesson.id)}
                         className={`w-full text-left px-3 py-1.5 rounded text-xs transition-colors flex items-center gap-2 ${
                           activeLesson === lesson.id
                             ? 'bg-gray-200 text-gray-900'
@@ -126,7 +127,7 @@ export default function DSACourseViewer({ course, onBack }: DSACourseViewerProps
             currentChapter && (
               <ChapterOverview 
                 chapter={currentChapter} 
-                onSelectLesson={setActiveLesson}
+                onSelectLesson={selectLesson}
               />
             )
           ) : (

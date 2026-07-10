@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Icon } from './Icons';
 
 interface Note {
@@ -16,7 +16,7 @@ export default function NotesPanel({ videoUrl, topic }: { videoUrl: string; topi
   const [isLoading, setIsLoading] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const fetchNotes = async () => {
+  const fetchNotes = useCallback(async () => {
     try {
       const res = await fetch(`/api/notes/list?videoUrl=${encodeURIComponent(videoUrl)}`);
       if (res.ok) {
@@ -26,11 +26,11 @@ export default function NotesPanel({ videoUrl, topic }: { videoUrl: string; topi
     } catch (err) {
       console.error('Error fetching notes:', err);
     }
-  };
+  }, [videoUrl]);
 
   useEffect(() => {
     fetchNotes();
-  }, [videoUrl, fetchNotes]);
+  }, [fetchNotes]);
 
   const handleSaveNote = async () => {
     if (!newNote.trim()) return;

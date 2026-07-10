@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Image from 'next/image';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { courseSystemBlueprint } from '@/data/course-system';
@@ -75,7 +76,7 @@ export default function LanguageCourseGrid() {
         Select any language to preview relevant YouTube learning videos. These previews are fetched live via the YouTube API proxy.
       </p>
       {languages.length === 0 && (
-        <p className="text-gray-400 text-sm py-6 text-center">No languages match "{search}"</p>
+        <p className="text-gray-400 text-sm py-6 text-center">No languages match &quot;{search}&quot;</p>
       )}
 
       <div className="grid md:grid-cols-3 gap-4">
@@ -108,9 +109,11 @@ export default function LanguageCourseGrid() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 p-2 rounded bg-gray-50 hover:bg-gray-100 transition-colors"
                   >
-                    <img
+                    <Image
                       src={video.thumbnail}
                       alt={video.title}
+                      width={64}
+                      height={40}
                       className="w-16 h-10 object-cover rounded"
                     />
                     <div className="min-w-0">

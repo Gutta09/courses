@@ -3,9 +3,6 @@
  * Tests PDF, image, and text-based syllabus uploads
  */
 
-const fs = require('fs');
-const path = require('path');
-
 const BASE_URL = 'http://localhost:3000';
 
 // Mock user session token (you would need actual auth for real testing)
