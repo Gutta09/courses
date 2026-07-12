@@ -2,6 +2,11 @@
 
 An AI-powered course builder that automatically generates complete courses with YouTube videos, lessons, and quizzes using OpenAI and YouTube APIs.
 
+**▶️ Live demo: [courses-sigma-pink.vercel.app](https://courses-sigma-pink.vercel.app)**
+
+[![CI](https://github.com/Gutta09/courses/actions/workflows/ci.yml/badge.svg)](https://github.com/Gutta09/courses/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 ## Features
 
 - **AI-Generated Courses**: Enter any topic and get a complete course structure

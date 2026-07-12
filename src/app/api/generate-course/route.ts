@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Course, Lesson, YouTubeVideo } from '@/types/course';
+import { validateCourseRequest } from '@/lib/course-request';
 
 const SYSTEM_PROMPT = `You are an expert educational course designer. Your task is to create comprehensive, well-structured courses on any topic.
 
@@ -177,21 +178,14 @@ async function searchYouTubeVideos(query: string, baseUrl: string, isOneShot: bo
 
 export async function POST(request: NextRequest) {
   try {
-    const { topic, numberOfLessons = 4, difficulty = 'beginner' } = await request.json();
-
-    if (!topic) {
+    const validation = validateCourseRequest(await request.json());
+    if (!validation.ok) {
       return NextResponse.json(
-        { success: false, error: 'Topic is required' },
+        { success: false, error: validation.error },
         { status: 400 }
       );
     }
-
-    if (typeof topic !== 'string' || topic.length > 500) {
-      return NextResponse.json(
-        { success: false, error: 'Topic must be a string under 500 characters' },
-        { status: 400 }
-      );
-    }
+    const { topic, numberOfLessons, difficulty } = validation.value;
 
     const apiKey = process.env.OPENAI_API_KEY;
     
